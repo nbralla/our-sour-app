@@ -12,7 +12,7 @@ Esta guía explica **qué hace cada parte del código, por qué está así y có
 |---|---|
 | Interfaz 100 % con todas las pantallas | `view/` (14 pantallas `*Screen.kt`) |
 | Navegación funcional entre pantallas | `view/AppNavigation.kt` + `view/Rutas.kt` |
-| Diseño coherente | `ui/theme/` (colores Our Sour) y Material 3 en todas las pantallas |
+| Diseño coherente | `ui/theme/` (identidad del sitio de Our Sour) y Material 3 en todas las pantallas |
 | Base de datos local | Room: `model/` (tablas), `dao/` (consultas), `database/AppDatabase.kt` |
 | Lectura de códigos QR con la cámara | `view/EscanerQrScreen.kt` + `view/QrAnalyzer.kt` + `viewmodel/QrViewModel.kt` |
 | La app **no** se conecta al backend | Correcto: los datos vienen de `database/DatosIniciales.kt` y Room |
@@ -38,8 +38,10 @@ Esta guía explica **qué hace cada parte del código, por qué está así y có
 2. **Device Manager** → emulador **Pixel 10 Pro, API 36**.
 3. Botón ▶ **Run 'app'**.
 4. Cuentas de prueba (se crean solas la primera vez):
-   - Consumidor: `ana@mail.cl` / `ana12345`
-   - Administrador: `admin@oursour.cl` / `admin123`
+   - Administrador: `admin@admin.cl` / `admin1234`
+   - Consumidores: `nicolas@duocuc.cl` / `demo1234` y `sergio@duocuc.cl` / `demo1234`
+
+**Instalar sin Android Studio:** el archivo `OurSour-v1.0.apk` (junto a esta carpeta) se puede arrastrar sobre el emulador o copiar al celular y abrir.
 
 **Borrar los datos de la app** (para partir de cero antes de grabar el video): mantén presionado el ícono de la app → *Información de la app* → *Almacenamiento* → *Borrar datos*.
 
@@ -70,7 +72,7 @@ View (Compose)  →  ViewModel  →  Repository  →  DAO  →  AppDatabase (Roo
 | `dao` | Interfaces con `@Insert`, `@Update`, `@Query`. Room genera el código SQL. | `CarritoDao.obtenerDetalle()` hace un JOIN |
 | `database` | `AppDatabase` (la base Room, singleton) y `DatosIniciales` (datos ficticios). | `AppDatabase.getDatabase(context)` |
 | `model` | Clases de datos. Las que tienen `@Entity` son **tablas**. | `Producto`, `Pedido`, `ItemCarro` |
-| `ui.theme` | Colores, tipografía y tema Material 3. | `VerdeOurSour`, `OurSourTheme` |
+| `ui.theme` | Colores, tipografía y tema Material 3 con la identidad de la marca. | `Lima`, `Limon`, `Jost`, `OurSourTheme` |
 
 ### Ejemplo completo: "Agregar al carro" (UC-04)
 
@@ -83,7 +85,17 @@ View (Compose)  →  ViewModel  →  Repository  →  DAO  →  AppDatabase (Roo
 
 ---
 
-## 4. Base de datos local (Room)
+## 4. Diseño (identidad de la marca)
+
+El estilo copia el sitio web de Our Sour:
+
+- **Colores** (`ui/theme/Color.kt`): negro del encabezado, verde **Lima** de los íconos, **Limón** pálido (pulpa del logo) y fondo blanco. En `Theme.kt` se asignan al esquema de Material 3: `primary = Negro` (botones), `secondaryContainer = Limon` (chips marcados, tarjetas destacadas).
+- **Tipografía** (`ui/theme/Type.kt`): **Jost**, la fuente geométrica del sitio, en `res/font/jost.ttf`. Es una fuente *variable*: un solo archivo trae todos los grosores. Los títulos grandes usan el grosor Light, como "Recetas" en la web.
+- **Logo** (`view/Logo.kt`): la rodaja de limón está dibujada con `Canvas` (`drawArc`): cáscara lima, una línea negra y tres gajos. `MarcaOurSour` arma el logo completo y `EncabezadoMarca` la franja negra del login.
+- **Ícono de la app**: `res/drawable/ic_launcher_foreground.xml` (rodaja en vector) sobre `ic_launcher_background.xml` (negro).
+- **Barras**: superior negra con el logo y los íconos en lima; inferior negra con la pestaña activa en lima (`AppNavigation.kt`).
+
+## 5. Base de datos local (Room)
 
 **¿Qué guardamos y por qué?** (propuesta del equipo)
 
@@ -108,7 +120,7 @@ Piezas de Room:
 
 ---
 
-## 5. Navegación
+## 6. Navegación
 
 - `Rutas.kt`: constantes con los nombres de las rutas (`"carrito"`, `"detalle_receta/{id}"`).
 - `AppNavigation.kt`:
@@ -121,7 +133,7 @@ Piezas de Room:
 
 ---
 
-## 6. Lectura de QR
+## 7. Lectura de QR
 
 1. **Permiso**: `AndroidManifest.xml` declara `<uses-permission android:name="android.permission.CAMERA" />`. En `EscanerQrScreen`, `rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission())` muestra el diálogo del sistema.
 2. **Cámara (CameraX)**: `ProcessCameraProvider` conecta dos casos de uso a la cámara trasera:
@@ -133,7 +145,7 @@ Piezas de Room:
 
 ---
 
-## 7. Dependencias agregadas (`app/build.gradle.kts`)
+## 8. Dependencias agregadas (`app/build.gradle.kts`)
 
 Las versiones están en `gradle/libs.versions.toml` (catálogo de versiones).
 
@@ -150,7 +162,7 @@ Las versiones están en `gradle/libs.versions.toml` (catálogo de versiones).
 
 ---
 
-## 8. Conceptos que pueden preguntar (respuestas cortas)
+## 9. Conceptos que pueden preguntar (respuestas cortas)
 
 - **¿Qué es `@Composable`?** Una función que describe un pedazo de interfaz. Compose la vuelve a ejecutar (**recomposición**) cuando cambia el estado que lee.
 - **¿Qué es `mutableStateOf`?** Un valor observable. Al cambiarlo, las pantallas que lo leen se redibujan. Con `by` se usa como variable normal (delegado).
@@ -170,11 +182,11 @@ Las versiones están en `gradle/libs.versions.toml` (catálogo de versiones).
 
 ---
 
-## 9. Ejercicios para practicar programación en vivo
+## 10. Ejercicios para practicar programación en vivo
 
 Hazlos sin mirar esta guía. Cada uno toca pocas líneas.
 
-1. **Cambiar un texto o color**: el título "¿Qué tienes en casa?" (`IngredientesScreen`) o el color principal (`ui/theme/Color.kt`, `VerdeOurSour`).
+1. **Cambiar un texto o color**: el título "¿Qué tienes en casa?" (`IngredientesScreen`) o el verde de la marca (`ui/theme/Color.kt`, `Lima`).
 2. **Nueva validación**: en `RegistroViewModel.validar()`, exige que el nombre tenga al menos 3 letras.
 3. **Mostrar un dato nuevo**: en `CatalogoScreen`, muestra el stock bajo el precio (`producto.stock`).
 4. **Nuevo ingrediente**: agrega `Ingrediente(24, "Ron dorado", DESTILADO)` en `DatosIniciales.ingredientes`. Aparece solo en la pantalla.
@@ -185,11 +197,11 @@ Hazlos sin mirar esta guía. Cada uno toca pocas líneas.
 
 ---
 
-## 10. Guion del video (máx. 7 min, sin audio)
+## 11. Guion del video (máx. 7 min, sin audio)
 
 | Tiempo | Qué mostrar |
 |---|---|
-| 0:00–0:30 | Ícono y login. Intentar con una clave mala (se ve el error) y luego entrar como **consumidor**. |
+| 0:00–0:30 | Ícono y login. Intentar con una clave mala (se ve el error) y luego entrar con `nicolas@duocuc.cl`. |
 | 0:30–1:00 | Registro de una cuenta nueva (validación "contraseñas no coinciden"). |
 | 1:00–2:00 | **UC-01**: buscar y marcar ingredientes (Pisco, Mix Limón, Clara, Hielo) → "Buscar recetas". |
 | 2:00–2:45 | **UC-02**: lista ordenada por % y switch "Solo las que puedo preparar ya". |
@@ -197,14 +209,14 @@ Hazlos sin mirar esta guía. Cada uno toca pocas líneas.
 | 3:30–4:15 | **QR**: pestaña Escanear, permiso de cámara, escanear `OURSOUR-P-7` (Shaker) → agregar al carro. |
 | 4:15–5:15 | **UC-05 y UC-06**: carro (+, −, eliminar, total) → Confirmar → dirección → pedido generado → Mis pedidos. |
 | 5:15–5:45 | **Room**: cerrar la app por completo, abrirla y volver a entrar: los ingredientes siguen marcados y el pedido sigue en "Mis pedidos". |
-| 5:45–6:30 | **Admin**: catálogo (stock rebajado), crear producto (validación), dar de baja con el switch. |
+| 5:45–6:30 | **Admin** (`admin@admin.cl`): catálogo (stock rebajado), crear producto (validación), dar de baja con el switch. |
 | 6:30–7:00 | **UC-08**: métricas (búsquedas, ingredientes más buscados, recetas más vistas, ventas). |
 
 Consejo: antes de grabar, borra los datos de la app y ensaya el recorrido dos veces.
 
 ---
 
-## 11. Reparto sugerido para la exposición
+## 12. Reparto sugerido para la exposición
 
 | Nicolas | Sergio |
 |---|---|

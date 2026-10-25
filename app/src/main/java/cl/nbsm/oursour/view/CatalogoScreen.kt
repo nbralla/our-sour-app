@@ -36,8 +36,7 @@ fun CatalogoScreen(
         item {
             Text(
                 text = "Productos Our Sour",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.padding(top = 16.dp)
             )
         }

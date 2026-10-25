@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.nbsm.oursour.model.Metrica
+import cl.nbsm.oursour.ui.theme.Lima
 import cl.nbsm.oursour.viewmodel.MetricasViewModel
 
 // UC-08: Visualizar métricas de búsqueda
@@ -33,7 +34,7 @@ fun MetricasScreen(metricasViewModel: MetricasViewModel = viewModel()) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Resumen", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("Resumen", style = MaterialTheme.typography.headlineMedium)
 
         // Indicadores simples en tarjetas, de a dos por fila
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -59,11 +60,11 @@ fun MetricasScreen(metricasViewModel: MetricasViewModel = viewModel()) {
 private fun Indicador(titulo: String, valor: String, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(titulo, style = MaterialTheme.typography.labelLarge)
-            Text(valor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(valor, style = MaterialTheme.typography.headlineMedium)
         }
     }
 }
@@ -86,6 +87,8 @@ private fun Ranking(titulo: String, datos: List<Metrica>, unidad: String) {
                     }
                     LinearProgressIndicator(
                         progress = { metrica.cantidad.toFloat() / maximo },
+                        color = Lima,
+                        trackColor = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

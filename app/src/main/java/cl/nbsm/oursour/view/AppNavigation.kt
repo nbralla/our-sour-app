@@ -1,6 +1,10 @@
 package cl.nbsm.oursour.view
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -17,10 +21,11 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -39,6 +44,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import cl.nbsm.oursour.model.Usuario
 import cl.nbsm.oursour.repository.Sesion
+import cl.nbsm.oursour.ui.theme.Blanco
+import cl.nbsm.oursour.ui.theme.Lima
+import cl.nbsm.oursour.ui.theme.Negro
 
 // Un botón de la barra inferior
 private data class ItemBarra(val ruta: String, val titulo: String, val icono: ImageVector)
@@ -86,15 +94,24 @@ fun AppNavigation() {
     val esPantallaPrincipal = itemsBarra.any { it.ruta == rutaActual }
 
     Scaffold(
+        // En login y registro el encabezado negro llega hasta arriba (detrás de la barra de estado)
+        contentWindowInsets = if (enLogin) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
         topBar = {
             if (!enLogin) {
                 TopAppBar(
-                    title = { Text(tituloDe(rutaActual)) },
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            LogoLimon(modifier = Modifier.width(34.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(tituloDe(rutaActual))
+                        }
+                    },
+                    // Encabezado negro con íconos verde lima, igual que el sitio web
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                        actionIconContentColor = MaterialTheme.colorScheme.onPrimary
+                        containerColor = Negro,
+                        titleContentColor = Blanco,
+                        navigationIconContentColor = Blanco,
+                        actionIconContentColor = Lima
                     ),
                     navigationIcon = {
                         // Flecha atrás solo en pantallas secundarias (detalle, formulario, etc.)
@@ -119,13 +136,20 @@ fun AppNavigation() {
         },
         bottomBar = {
             if (!enLogin) {
-                NavigationBar {
+                NavigationBar(containerColor = Negro) {
                     itemsBarra.forEach { item ->
                         NavigationBarItem(
                             selected = rutaActual == item.ruta,
                             onClick = { irAPestana(navController, item.ruta) },
                             icon = { Icon(item.icono, contentDescription = item.titulo) },
-                            label = { Text(item.titulo) }
+                            label = { Text(item.titulo) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Negro,
+                                selectedTextColor = Lima,
+                                indicatorColor = Lima,
+                                unselectedIconColor = Blanco.copy(alpha = 0.75f),
+                                unselectedTextColor = Blanco.copy(alpha = 0.75f)
+                            )
                         )
                     }
                 }

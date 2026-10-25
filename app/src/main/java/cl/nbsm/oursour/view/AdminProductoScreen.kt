@@ -42,8 +42,7 @@ fun AdminProductoScreen(
     ) {
         Text(
             text = if (productoId == 0) "Nuevo producto" else "Editar producto",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.headlineMedium
         )
         OutlinedTextField(
             value = adminViewModel.nombre,

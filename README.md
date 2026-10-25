@@ -8,6 +8,8 @@ App móvil (Kotlin + Jetpack Compose) del MVP **Our Sour**: el usuario declara l
 
 Kotlin · Jetpack Compose · Material 3 · MVVM · Navigation Compose · Room (KSP) · CameraX · ML Kit Barcode Scanning
 
+Diseño con la identidad del sitio de Our Sour: encabezado negro, verde lima, limón pálido y tipografía Jost.
+
 - `minSdk 36` (Android 16), `targetSdk 37`
 - Package: `cl.nbsm.oursour`
 
@@ -33,7 +35,7 @@ Flujo: **View → ViewModel → Repository → DAO → AppDatabase → Model**.
 2. Emulador **Pixel 10 Pro (API 36)** o un teléfono con Android 16.
 3. **Run ▶**.
 
-Cuentas de prueba: `ana@mail.cl` / `ana12345` (consumidor) y `admin@oursour.cl` / `admin123` (administrador).
+Cuentas de prueba: `admin@admin.cl` / `admin1234` (administrador), `nicolas@duocuc.cl` / `demo1234` y `sergio@duocuc.cl` / `demo1234` (consumidores).
 
 Códigos QR de prueba en [`docs/qr/`](docs/qr): `OURSOUR-P-<id>` abre un producto y `OURSOUR-R-<id>` abre una receta.
 

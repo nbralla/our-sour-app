@@ -59,7 +59,7 @@ fun AdminCatalogoScreen(
                             Text("${formatearPrecio(producto.precio)}  ·  Stock: ${producto.stock}")
                             Text(
                                 text = if (producto.activo) "Activo" else "Dado de baja",
-                                color = if (producto.activo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                color = if (producto.activo) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }

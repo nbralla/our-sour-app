@@ -1,11 +1,11 @@
 package cl.nbsm.oursour.view
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -25,8 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.nbsm.oursour.model.Usuario
 import cl.nbsm.oursour.viewmodel.LoginViewModel
@@ -39,79 +39,77 @@ fun LoginScreen(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()            // sube el contenido cuando aparece el teclado
             .verticalScroll(rememberScrollState())
-            .padding(24.dp)
     ) {
-        Text(text = "🍹", fontSize = 64.sp)
-        Text(
-            text = "Our Sour",
-            fontSize = 34.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = "Cócteles y mocktails con lo que tienes en casa",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(bottom = 24.dp)
-        )
+        // Franja negra con el logo (como el encabezado del sitio web)
+        EncabezadoMarca()
 
-        Text(
-            text = "Iniciar sesión",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
-        OutlinedTextField(
-            value = loginViewModel.correo,
-            onValueChange = { loginViewModel.cambiarCorreo(it) },
-            label = { Text("Correo electrónico") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-            modifier = Modifier.fillMaxWidth()
-        ) // cajita de texto correo
-        OutlinedTextField(
-            value = loginViewModel.contrasena,
-            onValueChange = { loginViewModel.cambiarContrasena(it) },
-            label = { Text("Contraseña") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(), // muestra ••••
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-        ) // cajita de texto contraseña
-
-        // Mensaje de error (solo se dibuja si hay error)
-        loginViewModel.error?.let {
-            Text(text = it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
-        }
-
-        Button(
-            onClick = { loginViewModel.iniciarSesion(onLoginExitoso) },
-            enabled = !loginViewModel.cargando,
-            modifier = Modifier.padding(top = 16.dp).fillMaxWidth().height(48.dp)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(24.dp).navigationBarsPadding()
         ) {
-            if (loginViewModel.cargando) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                Text(text = "Ingresar")
+            Text(
+                text = "Iniciar sesión",
+                style = MaterialTheme.typography.displaySmall // fina, como "Recetas" en el sitio
+            )
+            Text(
+                text = "Descubre qué cóctel puedes preparar con lo que tienes en casa.",
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
+            )
+            OutlinedTextField(
+                value = loginViewModel.correo,
+                onValueChange = { loginViewModel.cambiarCorreo(it) },
+                label = { Text("Correo electrónico") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                modifier = Modifier.fillMaxWidth()
+            ) // cajita de texto correo
+            OutlinedTextField(
+                value = loginViewModel.contrasena,
+                onValueChange = { loginViewModel.cambiarContrasena(it) },
+                label = { Text("Contraseña") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), // muestra ••••
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            ) // cajita de texto contraseña
+
+            // Mensaje de error (solo se dibuja si hay error)
+            loginViewModel.error?.let {
+                Text(text = it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
             }
-        }
-        TextButton(onClick = onIrARegistro) {
-            Text("¿No tienes cuenta? Regístrate")
-        }
 
-        Spacer(modifier = Modifier.height(16.dp))
-        // Cuentas ficticias de prueba (se crean solas la primera vez)
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text("Cuentas de prueba", fontWeight = FontWeight.Bold)
-                Text("Consumidor: ana@mail.cl / ana12345", style = MaterialTheme.typography.bodySmall)
-                Text("Administrador: admin@oursour.cl / admin123", style = MaterialTheme.typography.bodySmall)
+            Button(
+                onClick = { loginViewModel.iniciarSesion(onLoginExitoso) },
+                enabled = !loginViewModel.cargando,
+                modifier = Modifier.padding(top = 16.dp).fillMaxWidth().height(52.dp)
+            ) {
+                if (loginViewModel.cargando) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(text = "Ingresar")
+                }
+            }
+            TextButton(onClick = onIrARegistro) {
+                Text("¿No tienes cuenta? Regístrate", color = MaterialTheme.colorScheme.secondary)
+            }
+
+            // Cuentas ficticias de prueba (se crean solas la primera vez)
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Cuentas de prueba", fontWeight = FontWeight.SemiBold)
+                    Text("Administrador: admin@admin.cl / admin1234", style = MaterialTheme.typography.bodyMedium)
+                    Text("Consumidor: nicolas@duocuc.cl / demo1234", style = MaterialTheme.typography.bodyMedium)
+                    Text("Consumidor: sergio@duocuc.cl / demo1234", style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
     }

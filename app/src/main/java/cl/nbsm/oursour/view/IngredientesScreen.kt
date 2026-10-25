@@ -45,8 +45,7 @@ fun IngredientesScreen(
             item {
                 Text(
                     text = "¿Qué tienes en casa?",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.padding(top = 16.dp)
                 )
                 Text(

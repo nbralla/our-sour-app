@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.nbsm.oursour.model.RecetaCompatible
+import cl.nbsm.oursour.ui.theme.Lima
 import cl.nbsm.oursour.viewmodel.RecetasViewModel
 
 // UC-02: Buscar recetas compatibles
@@ -108,6 +109,8 @@ private fun TarjetaReceta(resultado: RecetaCompatible, onClick: () -> Unit) {
             Text(text = resultado.receta.descripcion, style = MaterialTheme.typography.bodyMedium)
             LinearProgressIndicator(
                 progress = { resultado.porcentaje / 100f },
+                color = Lima,
+                trackColor = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             )
             Text(
@@ -116,7 +119,7 @@ private fun TarjetaReceta(resultado: RecetaCompatible, onClick: () -> Unit) {
                 modifier = Modifier.padding(top = 4.dp)
             )
             if (resultado.completa) {
-                Text("¡Puedes prepararla ahora!", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text("¡Puedes prepararla ahora!", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
             } else {
                 Text(
                     text = "Te falta: " + resultado.faltantes.joinToString { it.nombre },

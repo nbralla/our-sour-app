@@ -59,7 +59,7 @@ fun ProductoScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(producto.nombre, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(producto.nombre, style = MaterialTheme.typography.headlineMedium)
         Text(producto.descripcion)
         Text(
             text = formatearPrecio(producto.precio),

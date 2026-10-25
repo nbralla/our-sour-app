@@ -35,10 +35,10 @@ fun PedidoConfirmadoScreen(
         Icon(
             Icons.Filled.CheckCircle,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.colorScheme.secondary,
             modifier = Modifier.size(96.dp)
         )
-        Text("¡Pedido #$pedidoId generado!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("¡Pedido #$pedidoId generado!", style = MaterialTheme.typography.headlineMedium)
         Text(
             text = "Estado: ${Pedido.ESTADO_EN_PREPARACION}. Puedes seguirlo en \"Mis pedidos\".",
             textAlign = TextAlign.Center

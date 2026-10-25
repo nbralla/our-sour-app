@@ -2,21 +2,15 @@ package cl.nbsm.oursour.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta Our Sour: verde botella, amarillo cítrico y coral
-val VerdeOurSour = Color(0xFF1F5C4A)
-val VerdeClaro = Color(0xFF8FD3B6)
-val VerdeSuave = Color(0xFFC9EBDB)
-val VerdeOscuro = Color(0xFF00382A)
-val AmarilloCitrico = Color(0xFFF2C14E)
-val AmarilloSuave = Color(0xFFF9E3A6)
-val Mostaza = Color(0xFF7A5A00)
-val CafeOscuro = Color(0xFF3D2E00)
-val Coral = Color(0xFFC4573C)
-val CoralClaro = Color(0xFFFFB4A1)
-
-// Fondos cálidos (en vez de los lilas que Material trae por defecto)
-val Crema = Color(0xFFFFFBF2)
-val CremaBaja = Color(0xFFFAF5EA)
-val CremaMedia = Color(0xFFF4EFE3)
-val CremaAlta = Color(0xFFEFE9DD)
-val CremaMaxima = Color(0xFFEAE4D7)
+// Paleta de la marca Our Sour (sitio web): negro, verde lima y limón pálido sobre blanco
+val Negro = Color(0xFF000000)
+val Grafito = Color(0xFF1C1C1C)
+val Lima = Color(0xFFA6C51F)          // verde de los íconos y la cáscara del logo
+val LimaOscuro = Color(0xFF5E7400)    // verde legible sobre fondo blanco
+val Limon = Color(0xFFEEEA86)         // pulpa del limón del logo
+val LimonSuave = Color(0xFFF8F6CF)
+val Blanco = Color(0xFFFFFFFF)
+val GrisFondo = Color(0xFFF5F5F2)     // tarjetas
+val GrisLinea = Color(0xFFDADAD3)
+val GrisTexto = Color(0xFF5F5F5A)
+val Coral = Color(0xFFC4573C)         // ingredientes que faltan

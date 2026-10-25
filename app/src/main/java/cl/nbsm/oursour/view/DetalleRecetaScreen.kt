@@ -73,8 +73,7 @@ fun DetalleRecetaScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = receta.titulo,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.weight(1f)
             )
             AssistChip(onClick = {}, label = { Text(receta.tipo) })
@@ -82,7 +81,7 @@ fun DetalleRecetaScreen(
         Text(receta.descripcion)
         Text(
             text = "Tienes ${detalle.disponibles} de ${detalle.total} ingredientes (${detalle.porcentaje}%)",
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.secondary,
             fontWeight = FontWeight.Bold
         )
 
@@ -94,7 +93,7 @@ fun DetalleRecetaScreen(
                 Icon(
                     imageVector = if (tengo) Icons.Filled.CheckCircle else Icons.Filled.Close,
                     contentDescription = if (tengo) "Lo tienes" else "Te falta",
-                    tint = if (tengo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+                    tint = if (tengo) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary
                 )
                 Text(
                     text = "  ${detalleViewModel.ingrediente(linea.ingredienteId)?.nombre ?: "?"}",

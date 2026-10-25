@@ -182,7 +182,8 @@ object DatosIniciales {
 
     // Cuentas de prueba (datos ficticios)
     val usuarios = listOf(
-        Usuario(nombre = "Administrador", correo = "admin@oursour.cl", contrasena = "admin123", rol = Usuario.ROL_ADMIN),
-        Usuario(nombre = "Ana Demo", correo = "ana@mail.cl", contrasena = "ana12345")
+        Usuario(nombre = "Administrador", correo = "admin@admin.cl", contrasena = "admin1234", rol = Usuario.ROL_ADMIN),
+        Usuario(nombre = "Nicolas", correo = "nicolas@duocuc.cl", contrasena = "demo1234"),
+        Usuario(nombre = "Sergio", correo = "sergio@duocuc.cl", contrasena = "demo1234")
     )
 }
