@@ -254,23 +254,26 @@ Hazlos sin mirar esta guía. Cada uno toca pocas líneas.
 
 ---
 
-## 11. Guion del video (máx. 7 min, sin audio)
+## 11. Guion del video (5:58, sin audio)
 
-| Tiempo | Qué mostrar |
-|---|---|
-| 0:00–0:30 | Ícono y login (mostrar el cambio a modo noche con ☾ y volver a día). Intentar con una clave mala (se ve el error) y luego entrar con `nicolas@duocuc.cl`. |
-| 0:30–1:00 | Registro de una cuenta nueva (validación "contraseñas no coinciden"). |
-| 1:00–2:00 | **UC-01**: buscar y marcar ingredientes (Pisco, Mix Limón, Clara, Hielo) → "Buscar recetas". |
-| 2:00–2:45 | **UC-02**: lista ordenada por % y switch "Solo las que puedo preparar ya". |
-| 2:45–3:30 | **UC-03 y UC-04**: detalle (✓ y ✗, pasos, producto asociado) → "Agregar al carro" (Toast). |
-| 3:30–4:15 | **QR**: pestaña QR, permiso de cámara, escanear `OURSOUR-P-7` (Shaker) → agregar al carro. |
-| 4:15–5:15 | **UC-05 y UC-06**: carro (+, −, eliminar, total) → Confirmar → dirección → pedido generado → Mis pedidos. |
-| 5:15–5:45 | **Room**: cerrar la app por completo, abrirla y volver a entrar: los ingredientes siguen marcados y el pedido sigue en "Mis pedidos". |
-| 5:45–6:30 | **Admin** (`admin@admin.cl`): catálogo (stock rebajado), crear producto (validación), dar de baja con el switch. |
-| (opcional) | Registro con la casilla de privacidad y "Mi cuenta" → eliminar cuenta (Ley 21.719). |
-| 6:30–7:00 | **UC-08**: métricas (búsquedas, ingredientes más buscados, recetas más vistas, ventas). |
+Archivo: `OurSour-video-prueba2.mp4`. Mientras se reproduce, ustedes explican en vivo (etapa 1 de la evaluación). La columna **Qué explicar** dice qué archivo o concepto nombrar en cada escena. Quién habla es una sugerencia, según el reparto de la sección 12.
 
-Consejo: antes de grabar, borra los datos de la app y ensaya el recorrido dos veces.
+| Tiempo | Qué se ve | Qué explicar | Habla |
+|---|---|---|---|
+| 0:00–0:05 | Portada con el logo | Presentarse: app Android del MVP Our Sour (Kotlin, Jetpack Compose, MVVM). | Nicolas |
+| 0:05–0:36 | **Login**: se abre la app desde el ícono, clave incorrecta ("Correo o contraseña incorrectos"), cambio a modo noche ☾ y vuelta a día, y entra Nicolas | `MainActivity` (única Activity) carga `OurSourTheme` y `AppNavigation`. `LoginScreen` lee el estado de `LoginViewModel` (`mutableStateOf`). El modo noche: `TemaViewModel` + `PreferenciasRepository` (SharedPreferences). | Nicolas |
+| 0:36–1:14 | **UC-01 y UC-02**: busca "pis", marca Pisco, Mix Limón, Hielo y Clara; "Ver recetas (4)"; lista ordenada por %; switch "Solo las que puedo preparar ya" | Paquetes `view` → `viewmodel` → `repository` → `dao`. Los ingredientes marcados se guardan en Room (`IngredienteDeclarado`). El cálculo de coincidencia está en `RecetaRepository.buscarCompatibles()`. `FilterChip` + `FlowRow`, `LazyColumn`. | Sergio |
+| 1:14–1:39 | **UC-03 y UC-04**: detalle con ✓, pasos y producto Our Sour; "Agregar al carro" y selector − 2 + ; número en el ícono del carro | Ruta con parámetro `detalle_receta/{id}` (`navArgument`). `BotonCarro` (componente reutilizable). El número del ícono viene de un `Flow` de Room (`CarritoDao.observarUnidades`) con `collectAsState`. | Sergio |
+| 1:39–2:19 | **QR**: permiso de cámara, vista de la cámara, código "HOLA-123" rechazado y `OURSOUR-P-7` que abre el Shaker | Permiso `CAMERA` en el `AndroidManifest` y `rememberLauncherForActivityResult`. CameraX (`Preview` + `ImageAnalysis`) y ML Kit en `QrAnalyzer`. `QrViewModel.interpretar()` convierte el texto en una ruta. | Nicolas |
+| 2:19–2:39 | **UC-05**: cambia cantidades; con 3 Shaker el despacho pasa a "Gratis" y vuelve a $3.990 al bajar | El total se recalcula solo (propiedades `subtotal`, `despacho`, `total` del `CarritoViewModel`). `CalculoDespacho`: misma regla que el backend. | Sergio |
+| 2:39–3:01 | **UC-06**: confirmar sin dirección ("Ingresa una dirección…"), con dirección → "¡Pedido #1 generado!" → "Mis pedidos" | `AlertDialog` para confirmar. `PedidoRepository.confirmarPedido()` valida stock y productos activos, guarda `Pedido` + `DetallePedido`, descuenta stock y vacía el carro. Estado "En preparación". | Sergio |
+| 3:01–3:41 | **Room**: se cierra la app, se vuelve a abrir y entrar; los ingredientes y el pedido siguen ahí | Base local `AppDatabase` (singleton), entidades `@Entity`, DAO con `@Query`. Los datos quedan en el archivo `oursour.db` del teléfono. | Nicolas |
+| 3:41–4:28 | **UC-07 (admin)**: cierra sesión desde "Mi cuenta", entra `admin@admin.cl`, stock rebajado (48 y 23), "Nuevo producto" vacío ("El nombre es obligatorio") y creación del Pomelo | Barra inferior distinta según el rol. `AdminCatalogoViewModel.guardar()` valida el formulario. Insert o update según el id. | Nicolas |
+| 4:28–4:40 | **UC-07 y UC-08**: Pomelo "Dado de baja" con el switch y métricas | Baja lógica (`activo = false`). `MetricaRepository` cuenta búsquedas y vistas; datos agregados y anónimos. | Nicolas |
+| 4:40–5:54 | **Protección de datos**: registro con clave sin números (error), sin aceptar la política (error), lectura de la política, registro de Camila; "Mi cuenta" → eliminar cuenta → el login ya no funciona | Ley 19.628 y Ley 21.719: consentimiento (`Checkbox`), contraseñas cifradas (`ClaveSegura`), derecho a eliminar (`CuentaRepository` con `withTransaction`). | Sergio |
+| 5:54–5:58 | Cierre con el logo y las tecnologías | Cerrar: Kotlin, Compose, Material 3, MVVM, Navigation, Room, CameraX, ML Kit. | Ambos |
+
+Consejo: ensayen la explicación con el video corriendo. Cada escena dura entre 10 y 70 segundos, así que digan dos o tres ideas por escena, no más.
 
 ---
 
