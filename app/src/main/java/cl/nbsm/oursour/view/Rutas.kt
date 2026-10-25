@@ -15,6 +15,7 @@ object Rutas {
     const val CARRITO = "carrito"                       // UC-05
     const val PEDIDO_CONFIRMADO = "pedido_confirmado/{id}" // UC-06
     const val PEDIDOS = "pedidos"                       // UC-06 (seguimiento)
+    const val CUENTA = "cuenta"                         // Mi cuenta (datos personales)
 
     // Administrador
     const val ADMIN_CATALOGO = "admin_catalogo"         // UC-07

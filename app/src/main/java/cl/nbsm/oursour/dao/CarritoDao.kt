@@ -24,7 +24,7 @@ interface CarritoDao {
     @Query(
         """
         SELECT i.id AS itemId, p.id AS productoId, p.nombre AS nombre, p.precio AS precio,
-               p.stock AS stock, i.cantidad AS cantidad
+               p.stock AS stock, p.activo AS activo, i.cantidad AS cantidad
         FROM item_carro i INNER JOIN producto p ON p.id = i.productoId
         WHERE i.usuarioId = :usuarioId
         ORDER BY p.nombre

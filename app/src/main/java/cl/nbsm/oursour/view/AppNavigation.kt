@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Inventory2
@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -87,6 +88,7 @@ private fun tituloDe(ruta: String?): String = when (ruta) {
     Rutas.CARRITO -> "Mi carro"
     Rutas.PEDIDO_CONFIRMADO -> "Pedido generado"
     Rutas.PEDIDOS -> "Mis pedidos"
+    Rutas.CUENTA -> "Mi cuenta"
     Rutas.ADMIN_CATALOGO -> "Catálogo"
     Rutas.ADMIN_PRODUCTO -> "Producto"
     Rutas.ADMIN_METRICAS -> "Métricas"
@@ -104,6 +106,12 @@ fun AppNavigation(modoOscuro: Boolean, onCambiarModo: () -> Unit) {
     val esAdmin = Sesion.usuario?.rol == Usuario.ROL_ADMIN
     val itemsBarra = if (esAdmin) barraAdmin else barraConsumidor
     val esPantallaPrincipal = itemsBarra.any { it.ruta == rutaActual }
+
+    // Si Android cerró la app en segundo plano, al volver se pierde la sesión (Sesion vive en memoria).
+    // En ese caso se vuelve al login en vez de mostrar pantallas vacías.
+    LaunchedEffect(rutaActual) {
+        if (!enLogin && Sesion.usuario == null) cerrarSesion(navController)
+    }
 
     // Contador del ícono del carro: se escucha el Flow de Room del usuario que inició sesión
     val contadorViewModel: ContadorCarroViewModel = viewModel()
@@ -145,8 +153,9 @@ fun AppNavigation(modoOscuro: Boolean, onCambiarModo: () -> Unit) {
                             }
                         }
                         BotonModo(modoOscuro, onCambiarModo)
-                        IconButton(onClick = { cerrarSesion(navController) }) {
-                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Cerrar sesión")
+                        // "Mi cuenta": ahí están cerrar sesión y eliminar la cuenta
+                        IconButton(onClick = { navController.navigate(Rutas.CUENTA) { launchSingleTop = true } }) {
+                            Icon(Icons.Filled.AccountCircle, contentDescription = "Mi cuenta")
                         }
                     }
                 )
@@ -264,6 +273,9 @@ fun AppNavigation(modoOscuro: Boolean, onCambiarModo: () -> Unit) {
                 }
                 composable(Rutas.PEDIDOS) {
                     PedidosScreen()
+                }
+                composable(Rutas.CUENTA) {
+                    CuentaScreen(onCerrarSesion = { cerrarSesion(navController) })
                 }
 
                 // ---------- Administrador ----------

@@ -1,6 +1,8 @@
 package cl.nbsm.oursour.view
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,7 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -18,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -84,6 +89,22 @@ fun RegistroScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             )
 
+            // Consentimiento para usar los datos personales (Ley 21.719 y Ley 19.628)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Checkbox(
+                    checked = registroViewModel.aceptaPrivacidad,
+                    onCheckedChange = { registroViewModel.cambiarAceptaPrivacidad(it) }
+                )
+                Text("Acepto la ", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = "política de privacidad",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable { registroViewModel.verPolitica(true) }
+                )
+            }
+
             registroViewModel.error?.let {
                 Text(text = it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
             }
@@ -99,4 +120,22 @@ fun RegistroScreen(
             }
         }
     }
+
+    if (registroViewModel.mostrarPolitica) {
+        AlertDialog(
+            onDismissRequest = { registroViewModel.verPolitica(false) },
+            title = { Text("Política de privacidad") },
+            text = { Text(POLITICA_PRIVACIDAD) },
+            confirmButton = { TextButton(onClick = { registroViewModel.verPolitica(false) }) { Text("Entendido") } }
+        )
+    }
 }
+
+// Texto breve basado en la Ley 19.628 (vida privada) y la Ley 21.719 (protección de datos personales)
+private const val POLITICA_PRIVACIDAD =
+    "• Usamos tu nombre y correo solo para tu cuenta en esta app.\n" +
+        "• Tu contraseña se guarda cifrada.\n" +
+        "• Las métricas de búsqueda son anónimas: no registran quién buscó.\n" +
+        "• No compartimos tus datos con terceros.\n" +
+        "• Puedes eliminar tu cuenta y tus datos desde \"Mi cuenta\".\n" +
+        "Este es un MVP académico (Duoc UC) con datos ficticios."

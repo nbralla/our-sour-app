@@ -22,6 +22,13 @@ interface PedidoDao {
     @Query("SELECT * FROM detalle_pedido WHERE pedidoId = :pedidoId")
     suspend fun obtenerDetalles(pedidoId: Int): List<DetallePedido>
 
+    // Para "Eliminar mi cuenta": primero los detalles y luego los pedidos del usuario
+    @Query("DELETE FROM detalle_pedido WHERE pedidoId IN (SELECT id FROM pedido WHERE usuarioId = :usuarioId)")
+    suspend fun borrarDetallesDeUsuario(usuarioId: Int)
+
+    @Query("DELETE FROM pedido WHERE usuarioId = :usuarioId")
+    suspend fun borrarDeUsuario(usuarioId: Int)
+
     @Query("SELECT COUNT(*) FROM pedido")
     suspend fun contarPedidos(): Int
 

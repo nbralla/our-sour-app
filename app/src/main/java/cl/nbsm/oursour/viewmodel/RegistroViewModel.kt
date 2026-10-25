@@ -21,19 +21,27 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
     var correo by mutableStateOf("")
     var contrasena by mutableStateOf("")
     var confirmacion by mutableStateOf("")
+    var aceptaPrivacidad by mutableStateOf(false)
+    var mostrarPolitica by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
 
     fun cambiarNombre(valor: String) { nombre = valor; error = null }
     fun cambiarCorreo(valor: String) { correo = valor; error = null }
     fun cambiarContrasena(valor: String) { contrasena = valor; error = null }
     fun cambiarConfirmacion(valor: String) { confirmacion = valor; error = null }
+    fun cambiarAceptaPrivacidad(valor: Boolean) { aceptaPrivacidad = valor; error = null }
+    fun verPolitica(ver: Boolean) { mostrarPolitica = ver }
 
     // Devuelve el primer error del formulario, o null si todo está bien
     private fun validar(): String? = when {
         nombre.isBlank() -> "El nombre es obligatorio"
         !Patterns.EMAIL_ADDRESS.matcher(correo.trim()).matches() -> "Correo inválido"
         contrasena.length < 8 -> "La contraseña debe tener al menos 8 caracteres"
+        // Misma regla que el backend (auth-service): letras y números
+        !contrasena.any { it.isLetter() } || !contrasena.any { it.isDigit() } -> "La contraseña debe contener letras y números"
         contrasena != confirmacion -> "Las contraseñas no coinciden"
+        // Consentimiento informado para usar sus datos (Ley 21.719)
+        !aceptaPrivacidad -> "Debes aceptar la política de privacidad"
         else -> null
     }
 

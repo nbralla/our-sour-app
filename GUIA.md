@@ -119,13 +119,41 @@ Como todas las pantallas usan `MaterialTheme.colorScheme...` en vez de colores f
   - `CarritoDao.observarUnidades()` devuelve un **`Flow<Int>`**: Room vuelve a emitir el total cada vez que cambia la tabla `item_carro`.
   - `ContadorCarroViewModel.unidades()` lo pasa a la vista, y `collectAsState(initial = 0)` lo convierte en estado de Compose. Por eso el número se actualiza solo, desde cualquier pantalla.
 
+### Protección de datos (Ley 19.628 y Ley 21.719)
+
+El anexo del socio formador exige datos ficticios y respetar estas dos leyes. Así lo cumple la app:
+
+| Principio | Cómo se cumple | Dónde |
+|---|---|---|
+| Datos ficticios | Cuentas, recetas y productos sintéticos | `DatosIniciales.kt` |
+| Seguridad | Contraseñas **cifradas** (sal aleatoria + SHA-256), nunca en texto plano | `repository/ClaveSegura.kt` |
+| Consentimiento | Casilla obligatoria "Acepto la política de privacidad" al registrarse, con el texto de la política | `RegistroScreen` / `RegistroViewModel` |
+| Minimización | Solo nombre, correo y contraseña. Las métricas no guardan quién buscó (tablas `busqueda` y `consulta_receta` sin usuario) | `model/Busqueda.kt` |
+| Derecho a eliminar | "Mi cuenta" → "Eliminar mi cuenta y mis datos": borra cuenta, carro, pedidos e ingredientes en una sola transacción | `CuentaScreen`, `CuentaRepository` (`withTransaction`) |
+| Transparencia | "Mi cuenta" explica qué datos se guardan y dónde | `CuentaScreen` |
+
+### Alineado con el backend
+
+- **Despacho:** $3.990 si la compra es menor a $50.000, gratis desde $50.000 (`repository/CalculoDespacho.kt`, igual que `OrderPricing` del backend). El carro y los pedidos muestran productos, despacho y total.
+- **Contraseña:** mínimo 8 caracteres con letras y números (igual que `auth-service`).
+- **Productos dados de baja:** no se pueden comprar; el carro los marca y desactiva "Confirmar pedido".
+- **Cuentas de prueba:** las mismas en la app y en el backend.
+
+### Fallas corregidas
+
+- **Primer login en una instalación nueva:** `LoginViewModel` guarda el `Job` que crea las cuentas de prueba y el login espera (`join()`) a que termine.
+- **Sesión perdida:** si Android cierra la app en segundo plano, `Sesion` (que vive en memoria) queda vacía; `AppNavigation` lo detecta y vuelve al login.
+- **Stock cambiado por el admin:** el carro avisa "Solo quedan X" si la cantidad supera el stock.
+
+La base subió a `version = 2` (columna `costoDespacho` y contraseñas cifradas). Con `fallbackToDestructiveMigration(true)` la base se vuelve a crear al actualizar la app, lo que basta para un MVP.
+
 ## 5. Base de datos local (Room)
 
 **¿Qué guardamos y por qué?** (propuesta del equipo)
 
 | Tabla | Para qué |
 |---|---|
-| `usuario` | Login y registro local (simulado; en la Unidad 3 se valida contra el backend con JWT) |
+| `usuario` | Login y registro local (simulado; en la Unidad 3 se valida contra el backend con JWT). La contraseña se guarda cifrada |
 | `producto` | Catálogo Our Sour; el admin lo edita (UC-07) y el stock baja con cada pedido |
 | `item_carro` | Carro de compras de cada usuario (UC-04, UC-05) |
 | `pedido` + `detalle_pedido` | Pedidos simulados con estado "En preparación" (UC-06) |
@@ -202,6 +230,8 @@ Las versiones están en `gradle/libs.versions.toml` (catálogo de versiones).
 - **¿Qué es un `data class`?** Una clase para guardar datos. Kotlin genera `equals`, `toString` y `copy()` (lo usamos en `existente.copy(cantidad = nuevaCantidad)`).
 - **¿Qué es un `object`?** Un singleton: una sola instancia en toda la app (`Sesion`, `Rutas`, `DatosIniciales`).
 - **¿Qué es un `Flow`?** Un flujo de valores en el tiempo. Un DAO que devuelve `Flow` emite de nuevo cuando cambian los datos; en Compose se lee con `collectAsState()`. Lo usamos para el contador del carro.
+- **¿Por qué no guardar la contraseña tal cual?** Si alguien copia la base de datos, vería todas las contraseñas. Con un hash con sal solo se puede verificar si una contraseña es correcta, no recuperarla (Ley 21.719: medidas de seguridad).
+- **¿Qué hace `withTransaction`?** Ejecuta varias operaciones como una sola: si una falla, se deshacen todas. Lo usamos al eliminar la cuenta.
 - **¿SharedPreferences vs Room?** SharedPreferences guarda pares clave-valor simples (el modo noche). Room es una base de datos con tablas y consultas (productos, carro, pedidos).
 - **¿`val` vs `var`?** `val` no se puede reasignar; `var` sí.
 - **¿Qué es `?.` y `?:`?** Llamada segura cuando el valor puede ser `null`, y el valor por defecto si es `null` (`usuario?.id ?: 0`).
@@ -237,6 +267,7 @@ Hazlos sin mirar esta guía. Cada uno toca pocas líneas.
 | 4:15–5:15 | **UC-05 y UC-06**: carro (+, −, eliminar, total) → Confirmar → dirección → pedido generado → Mis pedidos. |
 | 5:15–5:45 | **Room**: cerrar la app por completo, abrirla y volver a entrar: los ingredientes siguen marcados y el pedido sigue en "Mis pedidos". |
 | 5:45–6:30 | **Admin** (`admin@admin.cl`): catálogo (stock rebajado), crear producto (validación), dar de baja con el switch. |
+| (opcional) | Registro con la casilla de privacidad y "Mi cuenta" → eliminar cuenta (Ley 21.719). |
 | 6:30–7:00 | **UC-08**: métricas (búsquedas, ingredientes más buscados, recetas más vistas, ventas). |
 
 Consejo: antes de grabar, borra los datos de la app y ensaya el recorrido dos veces.

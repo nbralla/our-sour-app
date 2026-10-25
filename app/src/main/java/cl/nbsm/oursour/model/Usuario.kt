@@ -10,7 +10,7 @@ data class Usuario(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val nombre: String,
     val correo: String,
-    val contrasena: String,
+    val contrasena: String,   // guardada CIFRADA (sal + SHA-256, ver ClaveSegura), nunca en texto plano
     val rol: String = ROL_CONSUMIDOR
 ) {
     companion object {

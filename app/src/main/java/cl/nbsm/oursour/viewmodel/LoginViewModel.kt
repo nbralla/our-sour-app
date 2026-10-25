@@ -11,6 +11,7 @@ import cl.nbsm.oursour.model.Usuario
 import cl.nbsm.oursour.repository.ProductoRepository
 import cl.nbsm.oursour.repository.Sesion
 import cl.nbsm.oursour.repository.UsuarioRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 // AndroidViewModel (en vez de ViewModel) porque necesita el "application" para abrir la base de datos.
@@ -29,12 +30,13 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         val db = AppDatabase.getDatabase(application)
         usuarioRepository = UsuarioRepository(db.usuarioDao())
         productoRepository = ProductoRepository(db.productoDao())
+    }
 
-        // Primera vez que se abre la app: carga cuentas de prueba y catálogo en Room
-        viewModelScope.launch {
-            usuarioRepository.asegurarUsuariosIniciales()
-            productoRepository.asegurarCatalogo()
-        }
+    // Primera vez que se abre la app: carga cuentas de prueba y catálogo en Room.
+    // Se guarda el Job para que el login espere a que termine (si no, el primer login podría fallar).
+    private val inicializacion: Job = viewModelScope.launch {
+        usuarioRepository.asegurarUsuariosIniciales()
+        productoRepository.asegurarCatalogo()
     }
 
     fun cambiarCorreo(nuevoCorreo: String) {
@@ -55,6 +57,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             cargando = true
+            inicializacion.join() // espera a que existan las cuentas de prueba
             val usuario = usuarioRepository.login(correo, contrasena)
             cargando = false
             if (usuario == null) {

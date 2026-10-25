@@ -10,7 +10,8 @@ data class Pedido(
     val usuarioId: Int,
     val fecha: Long,          // milisegundos (System.currentTimeMillis())
     val direccion: String,
-    val total: Int,
+    val costoDespacho: Int = 0, // mismo cobro que el backend: $3.990 bajo $50.000
+    val total: Int,             // productos + despacho
     val estado: String = ESTADO_EN_PREPARACION
 ) {
     companion object {

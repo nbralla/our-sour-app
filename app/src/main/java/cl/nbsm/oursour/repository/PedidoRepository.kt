@@ -19,12 +19,17 @@ class PedidoRepository(
         val items = carritoDao.obtenerDetalle(usuarioId)
         require(items.isNotEmpty()) { "El carro está vacío" }
         items.forEach { item ->
+            require(item.activo) { "${item.nombre} ya no está disponible; quítalo del carro" }
             require(item.cantidad <= item.stock) { "Stock insuficiente de ${item.nombre}" }
         }
 
-        val total = items.sumOf { it.subtotal }
+        val subtotal = items.sumOf { it.subtotal }
+        val despacho = CalculoDespacho.costo(subtotal)
         val pedidoId = pedidoDao.insertarPedido(
-            Pedido(usuarioId = usuarioId, fecha = System.currentTimeMillis(), direccion = direccion.trim(), total = total)
+            Pedido(
+                usuarioId = usuarioId, fecha = System.currentTimeMillis(), direccion = direccion.trim(),
+                costoDespacho = despacho, total = subtotal + despacho
+            )
         ).toInt()
 
         pedidoDao.insertarDetalles(items.map {

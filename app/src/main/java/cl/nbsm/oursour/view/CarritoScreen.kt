@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.nbsm.oursour.model.ItemCarroDetalle
+import cl.nbsm.oursour.repository.CalculoDespacho
 import cl.nbsm.oursour.viewmodel.CarritoViewModel
 
 // UC-05: Gestionar carrito de compras  +  UC-06: Simular pedido de compra
@@ -88,10 +89,25 @@ fun CarritoScreen(
             }
         }
 
-        // Total y botón de confirmar (fijos abajo)
+        // Resumen y botón de confirmar (fijos abajo)
         Surface(tonalElevation = 3.dp) {
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                 Row {
+                    Text("Productos", modifier = Modifier.weight(1f))
+                    Text(formatearPrecio(carritoViewModel.subtotal))
+                }
+                Row {
+                    Text("Despacho", modifier = Modifier.weight(1f))
+                    Text(if (carritoViewModel.despacho == 0) "Gratis" else formatearPrecio(carritoViewModel.despacho))
+                }
+                if (carritoViewModel.despacho > 0) {
+                    Text(
+                        "Despacho gratis desde ${formatearPrecio(CalculoDespacho.GRATIS_DESDE)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Row(modifier = Modifier.padding(top = 4.dp)) {
                     Text("Total", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     Text(
                         text = formatearPrecio(carritoViewModel.total),
@@ -99,11 +115,13 @@ fun CarritoScreen(
                         fontWeight = FontWeight.Bold
                     )
                 }
+                // No se puede confirmar si hay productos dados de baja o sin stock suficiente
                 Button(
                     onClick = { carritoViewModel.abrirConfirmacion() },
+                    enabled = !carritoViewModel.hayNoDisponibles,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)
                 ) {
-                    Text("Confirmar pedido")
+                    Text(if (carritoViewModel.hayNoDisponibles) "Revisa los productos marcados" else "Confirmar pedido")
                 }
             }
         }
@@ -117,6 +135,10 @@ fun CarritoScreen(
             text = {
                 Column {
                     Text("Total a pagar: ${formatearPrecio(carritoViewModel.total)}")
+                    Text(
+                        "Incluye despacho: " + if (carritoViewModel.despacho == 0) "gratis" else formatearPrecio(carritoViewModel.despacho),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                     Text("Pago simulado: no se cobra nada.", style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(
                         value = carritoViewModel.direccion,
@@ -145,6 +167,12 @@ private fun FilaCarro(item: ItemCarroDetalle, onSumar: () -> Unit, onRestar: () 
                 Text(item.nombre, fontWeight = FontWeight.Bold)
                 Text("${formatearPrecio(item.precio)} c/u", style = MaterialTheme.typography.bodySmall)
                 Text("Subtotal: ${formatearPrecio(item.subtotal)}", style = MaterialTheme.typography.bodyMedium)
+                // Avisos si el admin dio de baja el producto o bajó el stock
+                if (!item.activo) {
+                    Text("Ya no está disponible: elimínalo", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                } else if (item.cantidad > item.stock) {
+                    Text("Solo quedan ${item.stock}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
             }
             // Botones para cambiar la cantidad (UC-05)
             IconButton(onClick = onRestar) { Text("−", style = MaterialTheme.typography.titleLarge) }

@@ -8,7 +8,11 @@ data class ItemCarroDetalle(
     val nombre: String,
     val precio: Int,
     val stock: Int,
+    val activo: Boolean,
     val cantidad: Int
 ) {
     val subtotal: Int get() = precio * cantidad
+
+    // Se puede comprar si el admin no lo dio de baja y alcanza el stock
+    val disponible: Boolean get() = activo && cantidad <= stock
 }

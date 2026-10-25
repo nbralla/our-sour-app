@@ -26,7 +26,7 @@ import cl.nbsm.oursour.model.Usuario
         Usuario::class, Producto::class, ItemCarro::class, Pedido::class, DetallePedido::class,
         IngredienteDeclarado::class, Busqueda::class, ConsultaReceta::class
     ],
-    version = 1,
+    version = 2, // v2: pedido.costoDespacho y contraseñas cifradas
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -49,7 +49,11 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "oursour.db"
-                ).build()
+                )
+                    // Si cambia la versión, se borra y se vuelve a crear la base (suficiente para un MVP;
+                    // en producción se escribiría una Migration para no perder datos)
+                    .fallbackToDestructiveMigration(true)
+                    .build()
                 INSTANCE = instancia
                 instancia
             }

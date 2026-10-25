@@ -55,13 +55,17 @@ fun PedidosScreen(pedidosViewModel: PedidosViewModel = viewModel()) {
                         AssistChip(onClick = {}, label = { Text(pedido.estado) })
                     }
                     Text(formatearFecha(pedido.fecha), style = MaterialTheme.typography.bodySmall)
-                    Text("Despacho: ${pedido.direccion}", style = MaterialTheme.typography.bodySmall)
+                    Text("Dirección: ${pedido.direccion}", style = MaterialTheme.typography.bodySmall)
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     pedidosViewModel.detalles[pedido.id].orEmpty().forEach { detalle ->
                         Row {
                             Text("${detalle.cantidad} x ${detalle.nombreProducto}", modifier = Modifier.weight(1f))
                             Text(formatearPrecio(detalle.precioUnitario * detalle.cantidad))
                         }
+                    }
+                    Row(modifier = Modifier.padding(top = 4.dp)) {
+                        Text("Despacho", modifier = Modifier.weight(1f))
+                        Text(if (pedido.costoDespacho == 0) "Gratis" else formatearPrecio(pedido.costoDespacho))
                     }
                     Row(modifier = Modifier.padding(top = 8.dp)) {
                         Text("Total", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))

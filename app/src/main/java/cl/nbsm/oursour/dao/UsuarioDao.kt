@@ -16,6 +16,9 @@ interface UsuarioDao {
     @Query("SELECT * FROM usuario WHERE correo = :correo LIMIT 1")
     suspend fun buscarPorCorreo(correo: String): Usuario?
 
+    @Query("DELETE FROM usuario WHERE id = :id")
+    suspend fun eliminar(id: Int)
+
     @Query("SELECT COUNT(*) FROM usuario")
     suspend fun contar(): Int
 }

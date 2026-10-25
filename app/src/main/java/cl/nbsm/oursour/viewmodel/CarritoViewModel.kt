@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.nbsm.oursour.database.AppDatabase
 import cl.nbsm.oursour.model.ItemCarroDetalle
+import cl.nbsm.oursour.repository.CalculoDespacho
 import cl.nbsm.oursour.repository.CarritoRepository
 import cl.nbsm.oursour.repository.PedidoRepository
 import cl.nbsm.oursour.repository.Sesion
@@ -24,8 +25,11 @@ class CarritoViewModel(application: Application) : AndroidViewModel(application)
     var mostrarConfirmacion by mutableStateOf(false)
     var mensaje by mutableStateOf<String?>(null)
 
-    // El total se recalcula solo cada vez que cambia "items" (UC-05, paso 4)
-    val total: Int get() = items.sumOf { it.subtotal }
+    // Se recalculan solos cada vez que cambia "items" (UC-05, paso 4)
+    val subtotal: Int get() = items.sumOf { it.subtotal }
+    val despacho: Int get() = CalculoDespacho.costo(subtotal)
+    val total: Int get() = subtotal + despacho
+    val hayNoDisponibles: Boolean get() = items.any { !it.disponible }
 
     init {
         val db = AppDatabase.getDatabase(application)
