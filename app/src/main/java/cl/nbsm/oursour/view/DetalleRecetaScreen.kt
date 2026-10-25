@@ -123,13 +123,13 @@ fun DetalleRecetaScreen(
                     )
                     if (producto.activo && producto.stock > 0) {
                         // UC-04: paso opcional («extend»)
-                        Button(
-                            onClick = { detalleViewModel.agregarAlCarro() },
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)
-                        ) {
-                            Icon(Icons.Filled.ShoppingCart, contentDescription = null)
-                            Text("  Agregar al carro")
-                        }
+                        BotonCarro(
+                            cantidad = detalleViewModel.cantidadEnCarro,
+                            stock = producto.stock,
+                            onAgregar = { detalleViewModel.agregarAlCarro() },
+                            onQuitar = { detalleViewModel.quitarDelCarro() },
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
                         BotonSecundario("Ir al carro", onVerCarro, Modifier.fillMaxWidth())
                     } else {
                         // Flujo alternativo de UC-04: sin stock, se sugieren otros productos

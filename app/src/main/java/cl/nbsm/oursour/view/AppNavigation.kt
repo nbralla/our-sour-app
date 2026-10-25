@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.LocalBar
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,7 +36,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,6 +54,9 @@ import cl.nbsm.oursour.model.Usuario
 import cl.nbsm.oursour.repository.Sesion
 import cl.nbsm.oursour.ui.theme.Blanco
 import cl.nbsm.oursour.ui.theme.Lima
+import cl.nbsm.oursour.ui.theme.Limon
+import cl.nbsm.oursour.viewmodel.ContadorCarroViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.nbsm.oursour.ui.theme.Negro
 
 // Un botón de la barra inferior
@@ -97,6 +104,11 @@ fun AppNavigation(modoOscuro: Boolean, onCambiarModo: () -> Unit) {
     val esAdmin = Sesion.usuario?.rol == Usuario.ROL_ADMIN
     val itemsBarra = if (esAdmin) barraAdmin else barraConsumidor
     val esPantallaPrincipal = itemsBarra.any { it.ruta == rutaActual }
+
+    // Contador del ícono del carro: se escucha el Flow de Room del usuario que inició sesión
+    val contadorViewModel: ContadorCarroViewModel = viewModel()
+    val usuarioId = Sesion.usuarioId
+    val unidadesCarro by remember(usuarioId) { contadorViewModel.unidades(usuarioId) }.collectAsState(initial = 0)
 
     Scaffold(
         // En login y registro el encabezado negro llega hasta arriba (detrás de la barra de estado)
@@ -147,7 +159,16 @@ fun AppNavigation(modoOscuro: Boolean, onCambiarModo: () -> Unit) {
                         NavigationBarItem(
                             selected = rutaActual == item.ruta,
                             onClick = { irAPestana(navController, item.ruta) },
-                            icon = { Icon(item.icono, contentDescription = item.titulo) },
+                            icon = {
+                                // BadgedBox pone el numerito sobre el ícono del carro
+                                BadgedBox(badge = {
+                                    if (item.ruta == Rutas.CARRITO && unidadesCarro > 0) {
+                                        Badge(containerColor = Limon, contentColor = Negro) { Text("$unidadesCarro") }
+                                    }
+                                }) {
+                                    Icon(item.icono, contentDescription = item.titulo)
+                                }
+                            },
                             label = { Text(item.titulo) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = Negro,

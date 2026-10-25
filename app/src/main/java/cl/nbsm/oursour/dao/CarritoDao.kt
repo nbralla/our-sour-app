@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Update
 import cl.nbsm.oursour.model.ItemCarro
 import cl.nbsm.oursour.model.ItemCarroDetalle
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CarritoDao {
@@ -33,6 +34,11 @@ interface CarritoDao {
 
     @Query("SELECT COALESCE(SUM(cantidad), 0) FROM item_carro WHERE usuarioId = :usuarioId")
     suspend fun contarUnidades(usuarioId: Int): Int
+
+    // Flow: Room vuelve a emitir el total cada vez que cambia la tabla item_carro.
+    // Así el contador del ícono del carro se actualiza solo.
+    @Query("SELECT COALESCE(SUM(cantidad), 0) FROM item_carro WHERE usuarioId = :usuarioId")
+    fun observarUnidades(usuarioId: Int): Flow<Int>
 
     @Query("DELETE FROM item_carro WHERE id = :itemId")
     suspend fun eliminar(itemId: Int)

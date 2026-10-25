@@ -27,6 +27,7 @@ class DetalleRecetaViewModel(application: Application) : AndroidViewModel(applic
     var producto by mutableStateOf<Producto?>(null)
     var declarados by mutableStateOf(setOf<Int>())
     var mensaje by mutableStateOf<String?>(null)
+    var cantidadEnCarro by mutableStateOf(0) // unidades del producto asociado que ya están en el carro
 
     init {
         val db = AppDatabase.getDatabase(application)
@@ -41,18 +42,28 @@ class DetalleRecetaViewModel(application: Application) : AndroidViewModel(applic
             declarados = recetaRepository.obtenerDeclarados(Sesion.usuarioId)
             detalle = recetaRepository.evaluar(receta, declarados)
             producto = productoRepository.obtenerPorId(receta.productoId)
+            cantidadEnCarro = carritoRepository.cantidadDe(Sesion.usuarioId, receta.productoId)
             recetaRepository.registrarConsulta(recetaId) // para las métricas (UC-08)
         }
     }
 
     fun ingrediente(id: Int): Ingrediente? = recetaRepository.obtenerIngrediente(id)
 
-    // UC-04: agrega el producto Our Sour asociado a la receta
+    // UC-04: agrega una unidad del producto Our Sour asociado a la receta
     fun agregarAlCarro() {
         val actual = producto ?: return
         viewModelScope.launch {
-            val error = carritoRepository.agregar(Sesion.usuarioId, actual.id)
-            mensaje = error ?: "${actual.nombre} agregado al carro"
+            mensaje = carritoRepository.agregar(Sesion.usuarioId, actual.id) // null si salió bien
+            cantidadEnCarro = carritoRepository.cantidadDe(Sesion.usuarioId, actual.id)
+        }
+    }
+
+    // Botón "−" del contador: quita una unidad
+    fun quitarDelCarro() {
+        val actual = producto ?: return
+        viewModelScope.launch {
+            carritoRepository.quitarUno(Sesion.usuarioId, actual.id)
+            cantidadEnCarro = carritoRepository.cantidadDe(Sesion.usuarioId, actual.id)
         }
     }
 

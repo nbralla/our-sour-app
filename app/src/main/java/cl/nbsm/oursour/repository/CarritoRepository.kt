@@ -4,6 +4,7 @@ import cl.nbsm.oursour.dao.CarritoDao
 import cl.nbsm.oursour.dao.ProductoDao
 import cl.nbsm.oursour.model.ItemCarro
 import cl.nbsm.oursour.model.ItemCarroDetalle
+import kotlinx.coroutines.flow.Flow
 
 class CarritoRepository(
     private val carritoDao: CarritoDao,
@@ -13,6 +14,18 @@ class CarritoRepository(
     suspend fun obtenerItems(usuarioId: Int): List<ItemCarroDetalle> = carritoDao.obtenerDetalle(usuarioId)
 
     suspend fun contarUnidades(usuarioId: Int): Int = carritoDao.contarUnidades(usuarioId)
+
+    fun observarUnidades(usuarioId: Int): Flow<Int> = carritoDao.observarUnidades(usuarioId)
+
+    // Cuántas unidades de un producto hay en el carro (0 si no está)
+    suspend fun cantidadDe(usuarioId: Int, productoId: Int): Int =
+        carritoDao.buscarItem(usuarioId, productoId)?.cantidad ?: 0
+
+    // Resta una unidad; si queda en 0 el producto sale del carro
+    suspend fun quitarUno(usuarioId: Int, productoId: Int) {
+        val item = carritoDao.buscarItem(usuarioId, productoId) ?: return
+        if (item.cantidad <= 1) carritoDao.eliminar(item.id) else carritoDao.actualizar(item.copy(cantidad = item.cantidad - 1))
+    }
 
     // UC-04: agrega el producto validando el stock simulado.
     // Devuelve null si salió bien, o un mensaje de error para mostrar en pantalla.

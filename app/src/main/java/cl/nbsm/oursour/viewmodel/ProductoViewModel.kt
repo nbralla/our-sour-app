@@ -24,6 +24,7 @@ class ProductoViewModel(application: Application) : AndroidViewModel(application
     var productos by mutableStateOf(listOf<Producto>())
     var producto by mutableStateOf<Producto?>(null)
     var mensaje by mutableStateOf<String?>(null)
+    var cantidadEnCarro by mutableStateOf(0)
 
     init {
         val db = AppDatabase.getDatabase(application)
@@ -40,6 +41,7 @@ class ProductoViewModel(application: Application) : AndroidViewModel(application
     fun cargarProducto(id: Int) {
         viewModelScope.launch {
             producto = productoRepository.obtenerPorId(id)
+            cantidadEnCarro = carritoRepository.cantidadDe(Sesion.usuarioId, id)
         }
     }
 
@@ -48,8 +50,15 @@ class ProductoViewModel(application: Application) : AndroidViewModel(application
 
     fun agregarAlCarro(productoId: Int) {
         viewModelScope.launch {
-            val error = carritoRepository.agregar(Sesion.usuarioId, productoId)
-            mensaje = error ?: "Producto agregado al carro"
+            mensaje = carritoRepository.agregar(Sesion.usuarioId, productoId) // null si salió bien
+            cantidadEnCarro = carritoRepository.cantidadDe(Sesion.usuarioId, productoId)
+        }
+    }
+
+    fun quitarDelCarro(productoId: Int) {
+        viewModelScope.launch {
+            carritoRepository.quitarUno(Sesion.usuarioId, productoId)
+            cantidadEnCarro = carritoRepository.cantidadDe(Sesion.usuarioId, productoId)
         }
     }
 

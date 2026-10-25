@@ -70,13 +70,12 @@ fun ProductoScreen(
         Text("Stock disponible: ${producto.stock}")
 
         if (producto.activo && producto.stock > 0) {
-            Button(
-                onClick = { productoViewModel.agregarAlCarro(producto.id) },
-                modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) {
-                Icon(Icons.Filled.ShoppingCart, contentDescription = null)
-                Text("  Agregar al carro")
-            }
+            BotonCarro(
+                cantidad = productoViewModel.cantidadEnCarro,
+                stock = producto.stock,
+                onAgregar = { productoViewModel.agregarAlCarro(producto.id) },
+                onQuitar = { productoViewModel.quitarDelCarro(producto.id) }
+            )
             BotonSecundario("Ir al carro", onVerCarro, Modifier.fillMaxWidth())
         } else {
             Text("Producto sin stock o no disponible", color = MaterialTheme.colorScheme.error)

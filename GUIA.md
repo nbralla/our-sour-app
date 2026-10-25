@@ -110,6 +110,15 @@ El botón ☾/☀ (arriba a la derecha, también en el login) cambia toda la app
 
 Como todas las pantallas usan `MaterialTheme.colorScheme...` en vez de colores fijos, al cambiar el esquema se redibuja todo solo.
 
+### Contador del carro
+
+- **Selector − cantidad +** (`view/BotonCarro.kt`): si el producto no está en el carro muestra "Agregar al carro"; si ya está, muestra `−  2 en tu carro  +`. Lo usan `DetalleRecetaScreen` y `ProductoScreen`. El "+" se desactiva al llegar al stock.
+  - ViewModel: `cantidadEnCarro` (estado), `agregarAlCarro()` y `quitarDelCarro()`.
+  - Repository: `CarritoRepository.cantidadDe()` y `quitarUno()` (si queda en 0, el producto sale del carro).
+- **Numerito sobre el ícono del carro** (`BadgedBox` + `Badge` en `AppNavigation.kt`):
+  - `CarritoDao.observarUnidades()` devuelve un **`Flow<Int>`**: Room vuelve a emitir el total cada vez que cambia la tabla `item_carro`.
+  - `ContadorCarroViewModel.unidades()` lo pasa a la vista, y `collectAsState(initial = 0)` lo convierte en estado de Compose. Por eso el número se actualiza solo, desde cualquier pantalla.
+
 ## 5. Base de datos local (Room)
 
 **¿Qué guardamos y por qué?** (propuesta del equipo)
@@ -192,6 +201,7 @@ Las versiones están en `gradle/libs.versions.toml` (catálogo de versiones).
 - **¿Qué es `MainActivity`?** La única Activity. Hereda de `ComponentActivity` y en `setContent { }` carga el tema y la navegación.
 - **¿Qué es un `data class`?** Una clase para guardar datos. Kotlin genera `equals`, `toString` y `copy()` (lo usamos en `existente.copy(cantidad = nuevaCantidad)`).
 - **¿Qué es un `object`?** Un singleton: una sola instancia en toda la app (`Sesion`, `Rutas`, `DatosIniciales`).
+- **¿Qué es un `Flow`?** Un flujo de valores en el tiempo. Un DAO que devuelve `Flow` emite de nuevo cuando cambian los datos; en Compose se lee con `collectAsState()`. Lo usamos para el contador del carro.
 - **¿SharedPreferences vs Room?** SharedPreferences guarda pares clave-valor simples (el modo noche). Room es una base de datos con tablas y consultas (productos, carro, pedidos).
 - **¿`val` vs `var`?** `val` no se puede reasignar; `var` sí.
 - **¿Qué es `?.` y `?:`?** Llamada segura cuando el valor puede ser `null`, y el valor por defecto si es `null` (`usuario?.id ?: 0`).
