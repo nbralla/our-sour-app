@@ -1,0 +1,14 @@
+package cl.nbsm.oursour.model
+
+// Fila del carro unida con los datos del producto (resultado de un JOIN en CarritoDao).
+// Room llena cada propiedad con la columna del mismo nombre de la consulta.
+data class ItemCarroDetalle(
+    val itemId: Int,
+    val productoId: Int,
+    val nombre: String,
+    val precio: Int,
+    val stock: Int,
+    val cantidad: Int
+) {
+    val subtotal: Int get() = precio * cantidad
+}

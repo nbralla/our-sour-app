@@ -1,0 +1,216 @@
+# Guía de estudio — App Our Sour (Prueba 2)
+
+Esta guía explica **qué hace cada parte del código, por qué está así y cómo modificarla**. Está pensada para preparar la presentación, las preguntas individuales y la programación en vivo, donde no se permiten apuntes ni IA.
+
+> Regla de oro: si no sabes explicar una línea, ábrela en Android Studio, ponle el cursor encima y lee lo que hace. **Ctrl + clic** sobre una función te lleva a donde está definida.
+
+---
+
+## 1. Qué pide la prueba y dónde está
+
+| Requisito de la Prueba 2 | Dónde está en el código |
+|---|---|
+| Interfaz 100 % con todas las pantallas | `view/` (14 pantallas `*Screen.kt`) |
+| Navegación funcional entre pantallas | `view/AppNavigation.kt` + `view/Rutas.kt` |
+| Diseño coherente | `ui/theme/` (colores Our Sour) y Material 3 en todas las pantallas |
+| Base de datos local | Room: `model/` (tablas), `dao/` (consultas), `database/AppDatabase.kt` |
+| Lectura de códigos QR con la cámara | `view/EscanerQrScreen.kt` + `view/QrAnalyzer.kt` + `viewmodel/QrViewModel.kt` |
+| La app **no** se conecta al backend | Correcto: los datos vienen de `database/DatosIniciales.kt` y Room |
+
+### Casos de uso del MVP (documento de análisis)
+
+| UC | Caso de uso | Pantalla | ViewModel |
+|---|---|---|---|
+| UC-01 | Declarar ingredientes | `IngredientesScreen` | `IngredientesViewModel` |
+| UC-02 | Buscar recetas compatibles | `RecetasScreen` | `RecetasViewModel` |
+| UC-03 | Ver detalle de receta | `DetalleRecetaScreen` | `DetalleRecetaViewModel` |
+| UC-04 | Agregar producto al carro | botón en `DetalleRecetaScreen` / `ProductoScreen` | `DetalleRecetaViewModel` / `ProductoViewModel` |
+| UC-05 | Gestionar carrito | `CarritoScreen` | `CarritoViewModel` |
+| UC-06 | Simular pedido | diálogo en `CarritoScreen` → `PedidoConfirmadoScreen` → `PedidosScreen` | `CarritoViewModel`, `PedidosViewModel` |
+| UC-07 | Gestionar catálogo (admin) | `AdminCatalogoScreen`, `AdminProductoScreen` | `AdminCatalogoViewModel` |
+| UC-08 | Métricas de búsqueda (admin) | `MetricasScreen` | `MetricasViewModel` |
+
+---
+
+## 2. Cómo abrir y ejecutar
+
+1. Android Studio → **File › Open** → carpeta `our-sour-app`. Espera a que termine el *Gradle sync* (barra inferior).
+2. **Device Manager** → emulador **Pixel 10 Pro, API 36**.
+3. Botón ▶ **Run 'app'**.
+4. Cuentas de prueba (se crean solas la primera vez):
+   - Consumidor: `ana@mail.cl` / `ana12345`
+   - Administrador: `admin@oursour.cl` / `admin123`
+
+**Borrar los datos de la app** (para partir de cero antes de grabar el video): mantén presionado el ícono de la app → *Información de la app* → *Almacenamiento* → *Borrar datos*.
+
+### Probar el QR en el emulador
+
+Los códigos están en `docs/qr/` (`OURSOUR-P-1.png` = producto 1, `OURSOUR-R-6.png` = receta 6, etc.).
+
+- **Opción A (la más fácil para el video): teléfono real.** Activa la *Depuración USB* en el celular, conéctalo y ejecuta la app ahí. Muestra el QR en la pantalla del computador y apúntalo con el celular.
+- **Opción B: emulador con la cámara del computador.** En Device Manager › editar el emulador › *Show Advanced Settings* › **Back camera: Webcam0**. Luego muestra el QR (en el celular o impreso) frente a la webcam.
+- **Opción C: escena virtual.** En el emulador abre **⋯ (Extended controls) › Camera › Virtual scene images** y carga el PNG del QR como *Wall* o *Table*. En la pantalla de escaneo mantén **Alt** y usa **W A S D** y el mouse para caminar por la sala hasta enfocar el afiche.
+- **Sin cámara:** la pantalla tiene un campo para escribir el código (`OURSOUR-P-1`) y el botón **Ir**.
+
+---
+
+## 3. Arquitectura MVVM + Room
+
+```
+View (Compose)  →  ViewModel  →  Repository  →  DAO  →  AppDatabase (Room)  →  Model (@Entity)
+     ▲                                                                                  │
+     └──────────────── los resultados vuelven y la pantalla se redibuja ────────────────┘
+```
+
+| Paquete | Responsabilidad | Ejemplo |
+|---|---|---|
+| `view` | Pantallas `@Composable`. Muestran el estado y avisan al ViewModel cuando el usuario hace algo. **No** tocan la base de datos. | `CarritoScreen` llama a `carritoViewModel.sumar(item)` |
+| `viewmodel` | Guarda el **estado** de la pantalla (`mutableStateOf`) y la lógica de la vista. Llama al repositorio dentro de `viewModelScope.launch { }`. | `CarritoViewModel.items`, `total` |
+| `repository` | Capa intermedia: reglas de negocio y acceso a datos. Decide **de dónde** salen los datos (Room hoy; Retrofit en la Unidad 3). | `CarritoRepository.agregar()` valida el stock |
+| `dao` | Interfaces con `@Insert`, `@Update`, `@Query`. Room genera el código SQL. | `CarritoDao.obtenerDetalle()` hace un JOIN |
+| `database` | `AppDatabase` (la base Room, singleton) y `DatosIniciales` (datos ficticios). | `AppDatabase.getDatabase(context)` |
+| `model` | Clases de datos. Las que tienen `@Entity` son **tablas**. | `Producto`, `Pedido`, `ItemCarro` |
+| `ui.theme` | Colores, tipografía y tema Material 3. | `VerdeOurSour`, `OurSourTheme` |
+
+### Ejemplo completo: "Agregar al carro" (UC-04)
+
+1. **View** — `DetalleRecetaScreen.kt`: el `Button` llama a `detalleViewModel.agregarAlCarro()`.
+2. **ViewModel** — `DetalleRecetaViewModel.agregarAlCarro()`: lanza una corrutina y llama a `carritoRepository.agregar(Sesion.usuarioId, producto.id)`.
+3. **Repository** — `CarritoRepository.agregar()`: busca el producto (`productoDao.obtenerPorId`), valida stock y decide si inserta una fila nueva o suma cantidad.
+4. **DAO** — `CarritoDao.insertar()` o `CarritoDao.actualizar()`.
+5. **Room** — guarda la fila en la tabla `item_carro` del archivo `oursour.db`.
+6. Vuelve un mensaje (`null` o un error) → el ViewModel cambia `mensaje` → `LaunchedEffect(detalleViewModel.mensaje)` muestra un **Toast**.
+
+---
+
+## 4. Base de datos local (Room)
+
+**¿Qué guardamos y por qué?** (propuesta del equipo)
+
+| Tabla | Para qué |
+|---|---|
+| `usuario` | Login y registro local (simulado; en la Unidad 3 se valida contra el backend con JWT) |
+| `producto` | Catálogo Our Sour; el admin lo edita (UC-07) y el stock baja con cada pedido |
+| `item_carro` | Carro de compras de cada usuario (UC-04, UC-05) |
+| `pedido` + `detalle_pedido` | Pedidos simulados con estado "En preparación" (UC-06) |
+| `ingrediente_declarado` | Ingredientes que el usuario tiene en casa; se **precargan** al volver (UC-01, lo pide el anexo de la empresa) |
+| `busqueda` + `consulta_receta` | Registro de búsquedas y recetas vistas para las métricas del admin (UC-08) |
+
+Las **recetas e ingredientes** no son tablas: son el "catálogo maestro" y vienen de `DatosIniciales.kt`. En la Unidad 3 vendrán del backend con Retrofit, usando los mismos ids.
+
+Piezas de Room:
+- `@Entity(tableName = "producto")` → la clase es una tabla. `@PrimaryKey(autoGenerate = true)` → id automático.
+- `@Dao interface ProductoDao` → métodos `suspend` con `@Insert`, `@Update`, `@Query("SELECT ...")`.
+- `@Database(entities = [...], version = 1)` → lista de tablas. `getDatabase()` usa **singleton** (`@Volatile` + `synchronized`) para tener una sola conexión.
+- **KSP** (`ksp(libs.androidx.room.compiler)`) genera en tiempo de compilación las clases que implementan los DAO.
+
+**Si agregas una columna a una entidad**, sube `version = 2` en `AppDatabase`. Si no, la app se cae al abrir. Para un MVP basta con borrar los datos de la app o desinstalarla.
+
+---
+
+## 5. Navegación
+
+- `Rutas.kt`: constantes con los nombres de las rutas (`"carrito"`, `"detalle_receta/{id}"`).
+- `AppNavigation.kt`:
+  - `rememberNavController()` crea el controlador que recuerda el historial.
+  - `NavHost(startDestination = Rutas.LOGIN)` declara cada pantalla con `composable(ruta) { ... }`.
+  - Rutas con parámetro: `navArgument("id") { type = NavType.IntType }` y se lee con `entrada.arguments?.getInt("id")`.
+  - `Scaffold` con `TopAppBar` (título según la ruta, flecha atrás y botón de cerrar sesión) y `NavigationBar` (barra inferior, distinta para consumidor y admin).
+  - `popUpTo(Rutas.LOGIN) { inclusive = true }`: después del login se borra el login del historial, así "Atrás" no vuelve a esa pantalla.
+- Las pantallas **no reciben el `navController`**. Reciben funciones (`onVerReceta: (Int) -> Unit`), y así quedan desacopladas de la navegación.
+
+---
+
+## 6. Lectura de QR
+
+1. **Permiso**: `AndroidManifest.xml` declara `<uses-permission android:name="android.permission.CAMERA" />`. En `EscanerQrScreen`, `rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission())` muestra el diálogo del sistema.
+2. **Cámara (CameraX)**: `ProcessCameraProvider` conecta dos casos de uso a la cámara trasera:
+   - `Preview`: dibuja lo que ve la cámara en un `PreviewView` (vista clásica de Android, puesta en Compose con `AndroidView`).
+   - `ImageAnalysis`: entrega cada imagen al `QrAnalyzer`.
+3. **ML Kit** (`QrAnalyzer`): `BarcodeScanning.getClient(...)` busca códigos `FORMAT_QR_CODE` en la imagen y devuelve el texto (`rawValue`).
+4. **QrViewModel.interpretar()**: `OURSOUR-P-3` → ruta `producto/3`; `OURSOUR-R-1` → ruta `detalle_receta/1`. Si el código no es de Our Sour, muestra un error.
+5. `DisposableEffect { onDispose { unbindAll() } }` libera la cámara al salir de la pantalla.
+
+---
+
+## 7. Dependencias agregadas (`app/build.gradle.kts`)
+
+Las versiones están en `gradle/libs.versions.toml` (catálogo de versiones).
+
+| Dependencia | Para qué |
+|---|---|
+| `lifecycle-viewmodel-compose` | Usar `viewModel()` dentro de un `@Composable` |
+| `material-icons-core` | Íconos (`Icons.Filled.ShoppingCart`, etc.) |
+| `navigation-compose` | `NavHost`, `NavController`, rutas |
+| `room-runtime`, `room-ktx` | Base de datos local SQLite con funciones `suspend` |
+| `room-compiler` (con `ksp`) | Genera el código de los DAO |
+| `camera-camera2`, `camera-lifecycle`, `camera-view` | CameraX: cámara, ligarla al ciclo de vida y `PreviewView` |
+| `mlkit barcode-scanning` | Reconocer el código QR en la imagen |
+| Plugin `com.google.devtools.ksp` | Procesador de anotaciones que usa Room |
+
+---
+
+## 8. Conceptos que pueden preguntar (respuestas cortas)
+
+- **¿Qué es `@Composable`?** Una función que describe un pedazo de interfaz. Compose la vuelve a ejecutar (**recomposición**) cuando cambia el estado que lee.
+- **¿Qué es `mutableStateOf`?** Un valor observable. Al cambiarlo, las pantallas que lo leen se redibujan. Con `by` se usa como variable normal (delegado).
+- **¿`remember` vs ViewModel?** `remember` guarda un valor mientras el composable está en pantalla (se pierde al rotar). El ViewModel sobrevive a la rotación y separa la lógica de la vista.
+- **¿Por qué `AndroidViewModel`?** Porque necesita el `Application` (un `Context`) para abrir la base de datos Room.
+- **¿Qué es `viewModelScope.launch`?** Inicia una **corrutina** ligada al ViewModel. Las funciones `suspend` de Room no bloquean la interfaz, y si se cierra la pantalla la corrutina se cancela.
+- **¿Qué es `LaunchedEffect(clave)`?** Ejecuta código cuando el composable entra en pantalla o cuando cambia la clave. Lo usamos para cargar datos y mostrar Toasts.
+- **¿`LazyColumn` vs `Column`?** `LazyColumn` solo dibuja los elementos visibles (listas largas). `Column` dibuja todo; con `verticalScroll` se le agrega scroll.
+- **¿Qué es `Modifier`?** La cadena de ajustes de un componente: tamaño, padding, clic, fondo. El orden importa.
+- **¿Qué es el `Scaffold`?** La estructura Material de una pantalla: barra superior, contenido, barra inferior y botón flotante.
+- **¿Qué hace el `AndroidManifest.xml`?** Es el "carnet de identidad" de la app: nombre, ícono, tema, la Activity de inicio y los permisos (cámara).
+- **¿Qué es `MainActivity`?** La única Activity. Hereda de `ComponentActivity` y en `setContent { }` carga el tema y la navegación.
+- **¿Qué es un `data class`?** Una clase para guardar datos. Kotlin genera `equals`, `toString` y `copy()` (lo usamos en `existente.copy(cantidad = nuevaCantidad)`).
+- **¿Qué es un `object`?** Un singleton: una sola instancia en toda la app (`Sesion`, `Rutas`, `DatosIniciales`).
+- **¿`val` vs `var`?** `val` no se puede reasignar; `var` sí.
+- **¿Qué es `?.` y `?:`?** Llamada segura cuando el valor puede ser `null`, y el valor por defecto si es `null` (`usuario?.id ?: 0`).
+
+---
+
+## 9. Ejercicios para practicar programación en vivo
+
+Hazlos sin mirar esta guía. Cada uno toca pocas líneas.
+
+1. **Cambiar un texto o color**: el título "¿Qué tienes en casa?" (`IngredientesScreen`) o el color principal (`ui/theme/Color.kt`, `VerdeOurSour`).
+2. **Nueva validación**: en `RegistroViewModel.validar()`, exige que el nombre tenga al menos 3 letras.
+3. **Mostrar un dato nuevo**: en `CatalogoScreen`, muestra el stock bajo el precio (`producto.stock`).
+4. **Nuevo ingrediente**: agrega `Ingrediente(24, "Ron dorado", DESTILADO)` en `DatosIniciales.ingredientes`. Aparece solo en la pantalla.
+5. **Nueva consulta Room**: en `ProductoDao` agrega `@Query("SELECT * FROM producto WHERE stock < 10") suspend fun obtenerStockBajo(): List<Producto>`, pásala por `ProductoRepository` y muéstrala en `MetricasScreen`.
+6. **Botón "Vaciar carro"**: `CarritoRepository.vaciar()` ya existe. Agrega una función en `CarritoViewModel` y un `TextButton` en `CarritoScreen`.
+7. **Nueva pantalla**: crea `PerfilScreen` (muestra `Sesion.usuario?.nombre`), agrega `const val PERFIL = "perfil"` en `Rutas`, un `composable(Rutas.PERFIL)` en `AppNavigation` y un ícono en la `TopAppBar`.
+8. **Cambiar el orden de las recetas**: en `RecetaRepository.buscarCompatibles()`, ordénalas por título (`sortedBy { it.receta.titulo }`).
+
+---
+
+## 10. Guion del video (máx. 7 min, sin audio)
+
+| Tiempo | Qué mostrar |
+|---|---|
+| 0:00–0:30 | Ícono y login. Intentar con una clave mala (se ve el error) y luego entrar como **consumidor**. |
+| 0:30–1:00 | Registro de una cuenta nueva (validación "contraseñas no coinciden"). |
+| 1:00–2:00 | **UC-01**: buscar y marcar ingredientes (Pisco, Mix Limón, Clara, Hielo) → "Buscar recetas". |
+| 2:00–2:45 | **UC-02**: lista ordenada por % y switch "Solo las que puedo preparar ya". |
+| 2:45–3:30 | **UC-03 y UC-04**: detalle (✓ y ✗, pasos, producto asociado) → "Agregar al carro" (Toast). |
+| 3:30–4:15 | **QR**: pestaña Escanear, permiso de cámara, escanear `OURSOUR-P-7` (Shaker) → agregar al carro. |
+| 4:15–5:15 | **UC-05 y UC-06**: carro (+, −, eliminar, total) → Confirmar → dirección → pedido generado → Mis pedidos. |
+| 5:15–5:45 | **Room**: cerrar la app por completo, abrirla y volver a entrar: los ingredientes siguen marcados y el pedido sigue en "Mis pedidos". |
+| 5:45–6:30 | **Admin**: catálogo (stock rebajado), crear producto (validación), dar de baja con el switch. |
+| 6:30–7:00 | **UC-08**: métricas (búsquedas, ingredientes más buscados, recetas más vistas, ventas). |
+
+Consejo: antes de grabar, borra los datos de la app y ensaya el recorrido dos veces.
+
+---
+
+## 11. Reparto sugerido para la exposición
+
+| Nicolas | Sergio |
+|---|---|
+| Arquitectura MVVM y paquetes | Navegación (`AppNavigation`, `Rutas`) |
+| Room: entidades, DAO, `AppDatabase`, repositorios | Pantallas del consumidor y componentes Material 3 |
+| Lector QR (CameraX + ML Kit + permisos) | Carro y pedido simulado (UC-05, UC-06) |
+| Pantallas del admin (UC-07, UC-08) | Ingredientes y recetas (UC-01 a UC-04) |
+
+Cada uno debe poder explicar **también** la parte del otro. En la etapa 4 el profesor elige.

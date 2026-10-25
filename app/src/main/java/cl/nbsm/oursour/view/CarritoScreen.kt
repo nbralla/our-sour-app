@@ -1,0 +1,158 @@
+package cl.nbsm.oursour.view
+
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import cl.nbsm.oursour.model.ItemCarroDetalle
+import cl.nbsm.oursour.viewmodel.CarritoViewModel
+
+// UC-05: Gestionar carrito de compras  +  UC-06: Simular pedido de compra
+@Composable
+fun CarritoScreen(
+    onPedidoConfirmado: (Int) -> Unit,
+    onBuscarRecetas: () -> Unit,
+    onVerPedidos: () -> Unit,
+    carritoViewModel: CarritoViewModel = viewModel()
+) {
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        carritoViewModel.cargar()
+    }
+    LaunchedEffect(carritoViewModel.mensaje) {
+        carritoViewModel.mensaje?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            carritoViewModel.limpiarMensaje()
+        }
+    }
+
+    // Flujo alternativo de UC-05: carro vacío
+    if (carritoViewModel.items.isEmpty()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.weight(1f)) {
+                MensajeVacio(
+                    titulo = "Tu carro está vacío",
+                    texto = "Busca una receta y agrega el producto Our Sour que necesitas.",
+                    boton = "Buscar recetas",
+                    onClick = onBuscarRecetas
+                )
+            }
+            TextButton(onClick = onVerPedidos, modifier = Modifier.align(Alignment.CenterHorizontally).padding(16.dp)) {
+                Text("Ver mis pedidos")
+            }
+        }
+        return
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item { Text(" ", modifier = Modifier.height(4.dp)) }
+            items(carritoViewModel.items) { item ->
+                FilaCarro(
+                    item = item,
+                    onSumar = { carritoViewModel.sumar(item) },
+                    onRestar = { carritoViewModel.restar(item) },
+                    onEliminar = { carritoViewModel.eliminar(item) }
+                )
+            }
+        }
+
+        // Total y botón de confirmar (fijos abajo)
+        Surface(tonalElevation = 3.dp) {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Row {
+                    Text("Total", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    Text(
+                        text = formatearPrecio(carritoViewModel.total),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Button(
+                    onClick = { carritoViewModel.abrirConfirmacion() },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)
+                ) {
+                    Text("Confirmar pedido")
+                }
+            }
+        }
+    }
+
+    // Diálogo para confirmar el pedido simulado (UC-06)
+    if (carritoViewModel.mostrarConfirmacion) {
+        AlertDialog(
+            onDismissRequest = { carritoViewModel.cerrarConfirmacion() },
+            title = { Text("Confirmar pedido") },
+            text = {
+                Column {
+                    Text("Total a pagar: ${formatearPrecio(carritoViewModel.total)}")
+                    Text("Pago simulado: no se cobra nada.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = carritoViewModel.direccion,
+                        onValueChange = { carritoViewModel.cambiarDireccion(it) },
+                        label = { Text("Dirección de despacho") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = { carritoViewModel.confirmarPedido(onPedidoConfirmado) }) { Text("Confirmar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { carritoViewModel.cerrarConfirmacion() }) { Text("Cancelar") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun FilaCarro(item: ItemCarroDetalle, onSumar: () -> Unit, onRestar: () -> Unit, onEliminar: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(item.nombre, fontWeight = FontWeight.Bold)
+                Text("${formatearPrecio(item.precio)} c/u", style = MaterialTheme.typography.bodySmall)
+                Text("Subtotal: ${formatearPrecio(item.subtotal)}", style = MaterialTheme.typography.bodyMedium)
+            }
+            // Botones para cambiar la cantidad (UC-05)
+            IconButton(onClick = onRestar) { Text("−", style = MaterialTheme.typography.titleLarge) }
+            Text("${item.cantidad}", style = MaterialTheme.typography.titleMedium)
+            IconButton(onClick = onSumar) { Icon(Icons.Filled.Add, contentDescription = "Sumar uno") }
+            IconButton(onClick = onEliminar) {
+                Icon(Icons.Filled.Delete, contentDescription = "Eliminar", tint = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
