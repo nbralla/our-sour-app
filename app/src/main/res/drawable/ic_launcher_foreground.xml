@@ -1,23 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ícono de la app: rodaja de limón Our Sour (cáscara lima y tres gajos) -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFA6C51F"
-        android:pathData="M54.00,40.00 L82.00,40.00 A28.00,28.00 0 0 1 26.00,40.00 Z" />
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M54.00,40.00 L78.08,40.00 A24.08,24.08 0 0 1 29.92,40.00 Z" />
-    <path
-        android:fillColor="#FFEEEA86"
-        android:pathData="M54.00,40.00 L76.12,43.50 A22.40,22.40 0 0 1 66.20,58.79 Z" />
-    <path
-        android:fillColor="#FFEEEA86"
-        android:pathData="M54.00,40.00 L63.11,60.46 A22.40,22.40 0 0 1 44.89,60.46 Z" />
-    <path
-        android:fillColor="#FFEEEA86"
-        android:pathData="M54.00,40.00 L41.80,58.79 A22.40,22.40 0 0 1 31.88,43.50 Z" />
-</vector>
+<!-- Ícono de la app: rodaja de limón oficial de Our Sour (logo_limon.png) centrada -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="64dp"
+        android:height="35dp"
+        android:gravity="center"
+        android:drawable="@drawable/logo_limon" />
+</layer-list>

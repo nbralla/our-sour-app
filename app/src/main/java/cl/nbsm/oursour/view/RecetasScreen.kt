@@ -1,5 +1,6 @@
 package cl.nbsm.oursour.view
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,8 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
@@ -97,33 +98,25 @@ fun RecetasScreen(
 private fun TarjetaReceta(resultado: RecetaCompatible, onClick: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = resultado.receta.titulo,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                AssistChip(onClick = onClick, label = { Text(resultado.receta.tipo) })
-            }
-            Text(text = resultado.receta.descripcion, style = MaterialTheme.typography.bodyMedium)
+            // Tipo en letra pequeña arriba del título (más limpio que un chip)
+            Text(
+                text = resultado.receta.tipo.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(text = resultado.receta.titulo, style = MaterialTheme.typography.titleLarge)
             LinearProgressIndicator(
                 progress = { resultado.porcentaje / 100f },
                 color = Lima,
                 trackColor = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-            )
-            Text(
-                text = "Tienes ${resultado.disponibles} de ${resultado.total} ingredientes (${resultado.porcentaje}%)",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp)
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
             )
             if (resultado.completa) {
-                Text("¡Puedes prepararla ahora!", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                Text("✓ Tienes todo para prepararla", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.SemiBold)
             } else {
                 Text(
                     text = "Te falta: " + resultado.faltantes.joinToString { it.nombre },
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.tertiary
                 )
             }
@@ -148,5 +141,11 @@ fun MensajeVacio(titulo: String, texto: String, boton: String, onClick: () -> Un
 // Variante con botón secundario, usada en otras pantallas
 @Composable
 fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedButton(onClick = onClick, modifier = modifier) { Text(texto) }
+    // Texto y borde con el color del contenido, para que se lean bien en modo día y noche
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f))
+    ) { Text(texto) }
 }

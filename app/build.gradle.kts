@@ -55,7 +55,7 @@ dependencies {
 
     // ---- Dependencias agregadas para el MVP ----
     implementation(libs.androidx.lifecycle.viewmodel.compose) // viewModel() dentro de los @Composable
-    implementation(libs.androidx.compose.material.icons.core)  // íconos de Material
+    implementation(libs.androidx.compose.material.icons.extended) // íconos de Material (QR, tienda, luna/sol...)
     implementation(libs.androidx.navigation.compose)           // NavHost / NavController
 
     implementation(libs.androidx.room.runtime)                 // Room: base de datos local (SQLite)

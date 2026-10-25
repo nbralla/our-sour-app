@@ -104,7 +104,7 @@ fun IngredientesScreen(
                     enabled = ingredientesViewModel.seleccionados.isNotEmpty(),
                     modifier = Modifier.weight(1f).height(48.dp)
                 ) {
-                    Text("Buscar recetas (${ingredientesViewModel.seleccionados.size})")
+                    Text("Ver recetas (${ingredientesViewModel.seleccionados.size})")
                 }
             }
         }

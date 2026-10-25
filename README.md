@@ -8,7 +8,7 @@ App móvil (Kotlin + Jetpack Compose) del MVP **Our Sour**: el usuario declara l
 
 Kotlin · Jetpack Compose · Material 3 · MVVM · Navigation Compose · Room (KSP) · CameraX · ML Kit Barcode Scanning
 
-Diseño con la identidad del sitio de Our Sour: encabezado negro, verde lima, limón pálido y tipografía Jost.
+Diseño con la identidad del sitio de Our Sour (logo oficial, verde lima, limón pálido y tipografía Jost) y **modo día / noche** que se guarda en el teléfono.
 
 - `minSdk 36` (Android 16), `targetSdk 37`
 - Package: `cl.nbsm.oursour`

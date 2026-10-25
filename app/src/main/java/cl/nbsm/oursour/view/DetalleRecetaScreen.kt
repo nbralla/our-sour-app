@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -70,19 +69,17 @@ fun DetalleRecetaScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = receta.titulo,
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.weight(1f)
-            )
-            AssistChip(onClick = {}, label = { Text(receta.tipo) })
-        }
+        Text(
+            text = receta.tipo.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(text = receta.titulo, style = MaterialTheme.typography.headlineMedium)
         Text(receta.descripcion)
         Text(
-            text = "Tienes ${detalle.disponibles} de ${detalle.total} ingredientes (${detalle.porcentaje}%)",
+            text = "Tienes ${detalle.disponibles} de ${detalle.total} ingredientes",
             color = MaterialTheme.colorScheme.secondary,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.SemiBold
         )
 
         // Ingredientes: ✓ si el usuario lo tiene, ✗ si le falta

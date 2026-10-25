@@ -10,17 +10,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Kitchen
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.LocalBar
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -51,39 +55,40 @@ import cl.nbsm.oursour.ui.theme.Negro
 // Un botón de la barra inferior
 private data class ItemBarra(val ruta: String, val titulo: String, val icono: ImageVector)
 
+// Cada ícono representa lo que hace la pestaña: refrigerador = lo que tengo, copa = recetas, etc.
 private val barraConsumidor = listOf(
-    ItemBarra(Rutas.INGREDIENTES, "Inicio", Icons.Filled.Home),
-    ItemBarra(Rutas.RECETAS, "Recetas", Icons.AutoMirrored.Filled.List),
-    ItemBarra(Rutas.ESCANER, "Escanear", Icons.Filled.Search),
-    ItemBarra(Rutas.CATALOGO, "Tienda", Icons.Filled.Star),
+    ItemBarra(Rutas.INGREDIENTES, "Tengo", Icons.Filled.Kitchen),
+    ItemBarra(Rutas.RECETAS, "Recetas", Icons.Filled.LocalBar),
+    ItemBarra(Rutas.ESCANER, "QR", Icons.Filled.QrCodeScanner),
+    ItemBarra(Rutas.CATALOGO, "Tienda", Icons.Filled.Storefront),
     ItemBarra(Rutas.CARRITO, "Carro", Icons.Filled.ShoppingCart)
 )
 
 private val barraAdmin = listOf(
-    ItemBarra(Rutas.ADMIN_CATALOGO, "Catálogo", Icons.AutoMirrored.Filled.List),
-    ItemBarra(Rutas.ADMIN_METRICAS, "Métricas", Icons.Filled.Info)
+    ItemBarra(Rutas.ADMIN_CATALOGO, "Catálogo", Icons.Filled.Inventory2),
+    ItemBarra(Rutas.ADMIN_METRICAS, "Métricas", Icons.Filled.BarChart)
 )
 
 // Título de la barra superior según la pantalla actual
 private fun tituloDe(ruta: String?): String = when (ruta) {
-    Rutas.INGREDIENTES -> "Mis ingredientes"
-    Rutas.RECETAS -> "Recetas para ti"
+    Rutas.INGREDIENTES -> "Lo que tengo"
+    Rutas.RECETAS -> "Recetas"
     Rutas.DETALLE_RECETA -> "Receta"
-    Rutas.CATALOGO -> "Tienda Our Sour"
+    Rutas.CATALOGO -> "Tienda"
     Rutas.PRODUCTO -> "Producto"
     Rutas.ESCANER -> "Escanear QR"
     Rutas.CARRITO -> "Mi carro"
     Rutas.PEDIDO_CONFIRMADO -> "Pedido generado"
     Rutas.PEDIDOS -> "Mis pedidos"
-    Rutas.ADMIN_CATALOGO -> "Catálogo de productos"
+    Rutas.ADMIN_CATALOGO -> "Catálogo"
     Rutas.ADMIN_PRODUCTO -> "Producto"
-    Rutas.ADMIN_METRICAS -> "Métricas de búsqueda"
+    Rutas.ADMIN_METRICAS -> "Métricas"
     else -> "Our Sour"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppNavigation() {
+fun AppNavigation(modoOscuro: Boolean, onCambiarModo: () -> Unit) {
     val navController = rememberNavController()
     val entradaActual by navController.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination?.route
@@ -101,9 +106,9 @@ fun AppNavigation() {
                 TopAppBar(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            LogoLimon(modifier = Modifier.width(34.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Text(tituloDe(rutaActual))
+                            LogoLimon(modifier = Modifier.width(32.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text(tituloDe(rutaActual), style = MaterialTheme.typography.titleLarge)
                         }
                     },
                     // Encabezado negro con íconos verde lima, igual que el sitio web
@@ -124,11 +129,12 @@ fun AppNavigation() {
                     actions = {
                         if (!esAdmin) {
                             IconButton(onClick = { navController.navigate(Rutas.PEDIDOS) }) {
-                                Icon(Icons.Filled.DateRange, contentDescription = "Mis pedidos")
+                                Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = "Mis pedidos")
                             }
                         }
+                        BotonModo(modoOscuro, onCambiarModo)
                         IconButton(onClick = { cerrarSesion(navController) }) {
-                            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Cerrar sesión")
+                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Cerrar sesión")
                         }
                     }
                 )
@@ -168,12 +174,14 @@ fun AppNavigation() {
             ) {
                 composable(Rutas.LOGIN) {
                     LoginScreen(
+                        accionTema = { BotonModo(modoOscuro, onCambiarModo) },
                         onLoginExitoso = { usuario -> irAInicio(navController, usuario) },
                         onIrARegistro = { navController.navigate(Rutas.REGISTRO) }
                     )
                 }
                 composable(Rutas.REGISTRO) {
                     RegistroScreen(
+                        accionTema = { BotonModo(modoOscuro, onCambiarModo) },
                         onRegistroExitoso = { usuario -> irAInicio(navController, usuario) },
                         onVolver = { navController.popBackStack() }
                     )
@@ -286,5 +294,17 @@ private fun cerrarSesion(navController: NavHostController) {
     Sesion.cerrar()
     navController.navigate(Rutas.LOGIN) {
         popUpTo(0) { inclusive = true }
+    }
+}
+
+// Botón ☀/☾ para cambiar entre modo día y modo noche
+@Composable
+fun BotonModo(modoOscuro: Boolean, onCambiarModo: () -> Unit) {
+    IconButton(onClick = onCambiarModo) {
+        Icon(
+            imageVector = if (modoOscuro) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+            contentDescription = if (modoOscuro) "Cambiar a modo día" else "Cambiar a modo noche",
+            tint = Lima
+        )
     }
 }

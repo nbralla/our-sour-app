@@ -33,6 +33,7 @@ import cl.nbsm.oursour.viewmodel.LoginViewModel
 
 @Composable // indica que la función dibuja una parte de la pantalla
 fun LoginScreen(
+    accionTema: @Composable () -> Unit,
     onLoginExitoso: (Usuario) -> Unit,
     onIrARegistro: () -> Unit,
     loginViewModel: LoginViewModel = viewModel()
@@ -45,7 +46,7 @@ fun LoginScreen(
             .verticalScroll(rememberScrollState())
     ) {
         // Franja negra con el logo (como el encabezado del sitio web)
-        EncabezadoMarca()
+        EncabezadoMarca(accion = accionTema)
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

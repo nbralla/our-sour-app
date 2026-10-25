@@ -27,6 +27,7 @@ import cl.nbsm.oursour.viewmodel.RegistroViewModel
 
 @Composable
 fun RegistroScreen(
+    accionTema: @Composable () -> Unit,
     onRegistroExitoso: (Usuario) -> Unit,
     onVolver: () -> Unit,
     registroViewModel: RegistroViewModel = viewModel()
@@ -38,7 +39,7 @@ fun RegistroScreen(
             .imePadding()
             .verticalScroll(rememberScrollState())
     ) {
-        EncabezadoMarca()
+        EncabezadoMarca(accion = accionTema)
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

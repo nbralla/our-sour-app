@@ -89,11 +89,26 @@ View (Compose)  →  ViewModel  →  Repository  →  DAO  →  AppDatabase (Roo
 
 El estilo copia el sitio web de Our Sour:
 
-- **Colores** (`ui/theme/Color.kt`): negro del encabezado, verde **Lima** de los íconos, **Limón** pálido (pulpa del logo) y fondo blanco. En `Theme.kt` se asignan al esquema de Material 3: `primary = Negro` (botones), `secondaryContainer = Limon` (chips marcados, tarjetas destacadas).
+- **Colores** (`ui/theme/Color.kt`): sacados del logo oficial: verde **Lima** `#B5CB16` (cáscara), **Limón** `#F2EB7B` (pulpa), negro del encabezado y fondo blanco. En `Theme.kt` se asignan al esquema de Material 3 (`primary`, `secondaryContainer`, etc.).
 - **Tipografía** (`ui/theme/Type.kt`): **Jost**, la fuente geométrica del sitio, en `res/font/jost.ttf`. Es una fuente *variable*: un solo archivo trae todos los grosores. Los títulos grandes usan el grosor Light, como "Recetas" en la web.
-- **Logo** (`view/Logo.kt`): la rodaja de limón está dibujada con `Canvas` (`drawArc`): cáscara lima, una línea negra y tres gajos. `MarcaOurSour` arma el logo completo y `EncabezadoMarca` la franja negra del login.
-- **Ícono de la app**: `res/drawable/ic_launcher_foreground.xml` (rodaja en vector) sobre `ic_launcher_background.xml` (negro).
-- **Barras**: superior negra con el logo y los íconos en lima; inferior negra con la pestaña activa en lima (`AppNavigation.kt`).
+- **Logo oficial** (descargado del sitio): `res/drawable-nodpi/logo_our_sour.png` (limón + "OUR SOUR" en blanco, por eso va sobre negro) y `logo_limon.png` (solo la rodaja). `nodpi` significa que Android no las reescala por densidad. En `view/Logo.kt`, `Image(painterResource(R.drawable.logo_our_sour))` las muestra; `EncabezadoMarca` es la franja negra del login.
+- **Ícono de la app**: `res/drawable/ic_launcher_foreground.xml` es un `layer-list` que centra `logo_limon.png` sobre el fondo negro (`ic_launcher_background.xml`).
+- **Barras**: superior negra con el logo y los íconos en lima; inferior negra con la pestaña activa en lima (`AppNavigation.kt`). Son negras en ambos modos, como el encabezado del sitio.
+- **Íconos que se entienden solos** (`material-icons-extended`): refrigerador = "Tengo" (ingredientes), copa = Recetas, código QR, tienda, carro, recibo = Mis pedidos, luna/sol = modo, salida = cerrar sesión.
+
+### Modo día / noche
+
+El botón ☾/☀ (arriba a la derecha, también en el login) cambia toda la app entre claro y oscuro, y la elección queda guardada.
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| repository | `PreferenciasRepository` | Guarda `modo_oscuro` en **SharedPreferences** (un archivo clave-valor del teléfono). Para un solo dato es más simple que una tabla Room. |
+| viewmodel | `TemaViewModel` | `var modoOscuro by mutableStateOf(...)`: `null` = sigue al sistema; `cambiarModo()` actualiza el estado y lo guarda. |
+| MainActivity | `setContent { ... }` | `val oscuro = temaViewModel.modoOscuro ?: isSystemInDarkTheme()` y `OurSourTheme(oscuro = oscuro) { AppNavigation(...) }`. |
+| ui.theme | `Theme.kt` | Dos esquemas: `ColoresDia` (botones negros) y `ColoresNoche` (fondo `#111111`, botones lima). |
+| view | `BotonModo` en `AppNavigation.kt` | `IconButton` con `Icons.Filled.DarkMode` o `LightMode`. |
+
+Como todas las pantallas usan `MaterialTheme.colorScheme...` en vez de colores fijos, al cambiar el esquema se redibuja todo solo.
 
 ## 5. Base de datos local (Room)
 
@@ -152,7 +167,7 @@ Las versiones están en `gradle/libs.versions.toml` (catálogo de versiones).
 | Dependencia | Para qué |
 |---|---|
 | `lifecycle-viewmodel-compose` | Usar `viewModel()` dentro de un `@Composable` |
-| `material-icons-core` | Íconos (`Icons.Filled.ShoppingCart`, etc.) |
+| `material-icons-extended` | Íconos (`QrCodeScanner`, `Storefront`, `LocalBar`, `DarkMode`, etc.) |
 | `navigation-compose` | `NavHost`, `NavController`, rutas |
 | `room-runtime`, `room-ktx` | Base de datos local SQLite con funciones `suspend` |
 | `room-compiler` (con `ksp`) | Genera el código de los DAO |
@@ -177,6 +192,7 @@ Las versiones están en `gradle/libs.versions.toml` (catálogo de versiones).
 - **¿Qué es `MainActivity`?** La única Activity. Hereda de `ComponentActivity` y en `setContent { }` carga el tema y la navegación.
 - **¿Qué es un `data class`?** Una clase para guardar datos. Kotlin genera `equals`, `toString` y `copy()` (lo usamos en `existente.copy(cantidad = nuevaCantidad)`).
 - **¿Qué es un `object`?** Un singleton: una sola instancia en toda la app (`Sesion`, `Rutas`, `DatosIniciales`).
+- **¿SharedPreferences vs Room?** SharedPreferences guarda pares clave-valor simples (el modo noche). Room es una base de datos con tablas y consultas (productos, carro, pedidos).
 - **¿`val` vs `var`?** `val` no se puede reasignar; `var` sí.
 - **¿Qué es `?.` y `?:`?** Llamada segura cuando el valor puede ser `null`, y el valor por defecto si es `null` (`usuario?.id ?: 0`).
 
@@ -193,7 +209,8 @@ Hazlos sin mirar esta guía. Cada uno toca pocas líneas.
 5. **Nueva consulta Room**: en `ProductoDao` agrega `@Query("SELECT * FROM producto WHERE stock < 10") suspend fun obtenerStockBajo(): List<Producto>`, pásala por `ProductoRepository` y muéstrala en `MetricasScreen`.
 6. **Botón "Vaciar carro"**: `CarritoRepository.vaciar()` ya existe. Agrega una función en `CarritoViewModel` y un `TextButton` en `CarritoScreen`.
 7. **Nueva pantalla**: crea `PerfilScreen` (muestra `Sesion.usuario?.nombre`), agrega `const val PERFIL = "perfil"` en `Rutas`, un `composable(Rutas.PERFIL)` en `AppNavigation` y un ícono en la `TopAppBar`.
-8. **Cambiar el orden de las recetas**: en `RecetaRepository.buscarCompatibles()`, ordénalas por título (`sortedBy { it.receta.titulo }`).
+8. **Modo noche**: cambia el fondo del modo noche (`FondoNoche` en `Color.kt`) o haz que la app parta siempre en modo día (en `MainActivity`, reemplaza `?: isSystemInDarkTheme()` por `?: false`).
+9. **Cambiar el orden de las recetas**: en `RecetaRepository.buscarCompatibles()`, ordénalas por título (`sortedBy { it.receta.titulo }`).
 
 ---
 
@@ -201,12 +218,12 @@ Hazlos sin mirar esta guía. Cada uno toca pocas líneas.
 
 | Tiempo | Qué mostrar |
 |---|---|
-| 0:00–0:30 | Ícono y login. Intentar con una clave mala (se ve el error) y luego entrar con `nicolas@duocuc.cl`. |
+| 0:00–0:30 | Ícono y login (mostrar el cambio a modo noche con ☾ y volver a día). Intentar con una clave mala (se ve el error) y luego entrar con `nicolas@duocuc.cl`. |
 | 0:30–1:00 | Registro de una cuenta nueva (validación "contraseñas no coinciden"). |
 | 1:00–2:00 | **UC-01**: buscar y marcar ingredientes (Pisco, Mix Limón, Clara, Hielo) → "Buscar recetas". |
 | 2:00–2:45 | **UC-02**: lista ordenada por % y switch "Solo las que puedo preparar ya". |
 | 2:45–3:30 | **UC-03 y UC-04**: detalle (✓ y ✗, pasos, producto asociado) → "Agregar al carro" (Toast). |
-| 3:30–4:15 | **QR**: pestaña Escanear, permiso de cámara, escanear `OURSOUR-P-7` (Shaker) → agregar al carro. |
+| 3:30–4:15 | **QR**: pestaña QR, permiso de cámara, escanear `OURSOUR-P-7` (Shaker) → agregar al carro. |
 | 4:15–5:15 | **UC-05 y UC-06**: carro (+, −, eliminar, total) → Confirmar → dirección → pedido generado → Mis pedidos. |
 | 5:15–5:45 | **Room**: cerrar la app por completo, abrirla y volver a entrar: los ingredientes siguen marcados y el pedido sigue en "Mis pedidos". |
 | 5:45–6:30 | **Admin** (`admin@admin.cl`): catálogo (stock rebajado), crear producto (validación), dar de baja con el switch. |
