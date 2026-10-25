@@ -18,7 +18,8 @@ Diseño con la identidad del sitio de Our Sour (logo oficial, verde lima, limón
 ```
 app/src/main/java/cl/nbsm/oursour/
 ├── MainActivity.kt      Activity única: tema + navegación
-├── view/                Pantallas @Composable, navegación (AppNavigation, Rutas), lector QR
+├── navigation/          AppNavigation (NavHost y barras) y Rutas
+├── view/                Pantallas @Composable, componentes y lector QR
 ├── viewmodel/           Estado de cada pantalla (mutableStateOf) y lógica de vista
 ├── repository/          Reglas de negocio y acceso a datos
 ├── dao/                 Consultas Room (@Insert, @Update, @Query)

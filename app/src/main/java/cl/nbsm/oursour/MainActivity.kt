@@ -8,8 +8,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cl.nbsm.oursour.navigation.AppNavigation
 import cl.nbsm.oursour.ui.theme.OurSourTheme
-import cl.nbsm.oursour.view.AppNavigation
 import cl.nbsm.oursour.viewmodel.TemaViewModel
 
 // Única Activity de la app: carga el tema (día/noche) y la navegación. Todas las pantallas son @Composable.

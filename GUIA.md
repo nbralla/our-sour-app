@@ -11,7 +11,7 @@ Esta guía explica **qué hace cada parte del código, por qué está así y có
 | Requisito de la Prueba 2 | Dónde está en el código |
 |---|---|
 | Interfaz 100 % con todas las pantallas | `view/` (14 pantallas `*Screen.kt`) |
-| Navegación funcional entre pantallas | `view/AppNavigation.kt` + `view/Rutas.kt` |
+| Navegación funcional entre pantallas | Paquete `navigation`: `AppNavigation.kt` + `Rutas.kt` |
 | Diseño coherente | `ui/theme/` (identidad del sitio de Our Sour) y Material 3 en todas las pantallas |
 | Base de datos local | Room: `model/` (tablas), `dao/` (consultas), `database/AppDatabase.kt` |
 | Lectura de códigos QR con la cámara | `view/EscanerQrScreen.kt` + `view/QrAnalyzer.kt` + `viewmodel/QrViewModel.kt` |
@@ -67,6 +67,7 @@ View (Compose)  →  ViewModel  →  Repository  →  DAO  →  AppDatabase (Roo
 | Paquete | Responsabilidad | Ejemplo |
 |---|---|---|
 | `view` | Pantallas `@Composable`. Muestran el estado y avisan al ViewModel cuando el usuario hace algo. **No** tocan la base de datos. | `CarritoScreen` llama a `carritoViewModel.sumar(item)` |
+| `navigation` | El mapa de pantallas: rutas, `NavHost`, barra superior y barra inferior. Decide qué pantalla se muestra y cómo se pasa de una a otra. | `AppNavigation` y `Rutas` |
 | `viewmodel` | Guarda el **estado** de la pantalla (`mutableStateOf`) y la lógica de la vista. Llama al repositorio dentro de `viewModelScope.launch { }`. | `CarritoViewModel.items`, `total` |
 | `repository` | Capa intermedia: reglas de negocio y acceso a datos. Decide **de dónde** salen los datos (Room hoy; Retrofit en la Unidad 3). | `CarritoRepository.agregar()` valida el stock |
 | `dao` | Interfaces con `@Insert`, `@Update`, `@Query`. Room genera el código SQL. | `CarritoDao.obtenerDetalle()` hace un JOIN |
@@ -106,7 +107,7 @@ El botón ☾/☀ (arriba a la derecha, también en el login) cambia toda la app
 | viewmodel | `TemaViewModel` | `var modoOscuro by mutableStateOf(...)`: `null` = sigue al sistema; `cambiarModo()` actualiza el estado y lo guarda. |
 | MainActivity | `setContent { ... }` | `val oscuro = temaViewModel.modoOscuro ?: isSystemInDarkTheme()` y `OurSourTheme(oscuro = oscuro) { AppNavigation(...) }`. |
 | ui.theme | `Theme.kt` | Dos esquemas: `ColoresDia` (botones negros) y `ColoresNoche` (fondo `#111111`, botones lima). |
-| view | `BotonModo` en `AppNavigation.kt` | `IconButton` con `Icons.Filled.DarkMode` o `LightMode`. |
+| navigation | `BotonModo` en `AppNavigation.kt` | `IconButton` con `Icons.Filled.DarkMode` o `LightMode`. |
 
 Como todas las pantallas usan `MaterialTheme.colorScheme...` en vez de colores fijos, al cambiar el esquema se redibuja todo solo.
 
@@ -172,7 +173,9 @@ Piezas de Room:
 
 ---
 
-## 6. Navegación
+## 6. Navegación (paquete `navigation`)
+
+La navegación tiene su propio paquete para que `view` contenga solo pantallas: cada pantalla no sabe a qué otra pantalla va, solo avisa con una función (`onVerReceta`, `onVerCarro`) y `AppNavigation` decide.
 
 - `Rutas.kt`: constantes con los nombres de las rutas (`"carrito"`, `"detalle_receta/{id}"`).
 - `AppNavigation.kt`:

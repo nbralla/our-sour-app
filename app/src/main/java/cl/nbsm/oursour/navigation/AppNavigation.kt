@@ -1,12 +1,12 @@
-package cl.nbsm.oursour.view
+package cl.nbsm.oursour.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -56,9 +57,24 @@ import cl.nbsm.oursour.repository.Sesion
 import cl.nbsm.oursour.ui.theme.Blanco
 import cl.nbsm.oursour.ui.theme.Lima
 import cl.nbsm.oursour.ui.theme.Limon
-import cl.nbsm.oursour.viewmodel.ContadorCarroViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.nbsm.oursour.ui.theme.Negro
+import cl.nbsm.oursour.view.AdminCatalogoScreen
+import cl.nbsm.oursour.view.AdminProductoScreen
+import cl.nbsm.oursour.view.CarritoScreen
+import cl.nbsm.oursour.view.CatalogoScreen
+import cl.nbsm.oursour.view.CuentaScreen
+import cl.nbsm.oursour.view.DetalleRecetaScreen
+import cl.nbsm.oursour.view.EscanerQrScreen
+import cl.nbsm.oursour.view.IngredientesScreen
+import cl.nbsm.oursour.view.LoginScreen
+import cl.nbsm.oursour.view.LogoLimon
+import cl.nbsm.oursour.view.MetricasScreen
+import cl.nbsm.oursour.view.PedidoConfirmadoScreen
+import cl.nbsm.oursour.view.PedidosScreen
+import cl.nbsm.oursour.view.ProductoScreen
+import cl.nbsm.oursour.view.RecetasScreen
+import cl.nbsm.oursour.view.RegistroScreen
+import cl.nbsm.oursour.viewmodel.ContadorCarroViewModel
 
 // Un botón de la barra inferior
 private data class ItemBarra(val ruta: String, val titulo: String, val icono: ImageVector)

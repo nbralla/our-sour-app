@@ -1,4 +1,4 @@
-package cl.nbsm.oursour.view
+package cl.nbsm.oursour.navigation
 
 // Nombres de las rutas de navegación. Las que tienen {id} reciben un parámetro.
 object Rutas {
