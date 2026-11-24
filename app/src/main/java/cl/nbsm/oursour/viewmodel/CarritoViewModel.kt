@@ -14,6 +14,7 @@ import cl.nbsm.oursour.repository.CalculoDespacho
 import cl.nbsm.oursour.repository.CarritoRepository
 import cl.nbsm.oursour.repository.PedidoRepository
 import cl.nbsm.oursour.repository.Sesion
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 // UC-05: Gestionar carrito de compras  +  UC-06: Simular pedido de compra
@@ -85,9 +86,14 @@ class CarritoViewModel(application: Application) : AndroidViewModel(application)
     fun cambiarComuna(valor: String) { comuna = valor }
     fun cambiarRegion(valor: String) { region = valor }
 
+    // Identificador de este intento de compra (Idempotency-Key). Se crea al abrir el diálogo y se
+    // repite en cada reintento: si el backend ya creó el pedido, devuelve ese mismo y no uno nuevo.
+    private var claveCompra = UUID.randomUUID().toString()
+
     // Abre el diálogo y precarga la última dirección que el usuario usó
     fun abrirConfirmacion() {
         mostrarConfirmacion = true
+        claveCompra = UUID.randomUUID().toString()
         viewModelScope.launch {
             val guardada = runCatching { pedidoRepository.ultimaDireccion() }.getOrNull() ?: return@launch
             direccionGuardada = guardada
@@ -115,7 +121,7 @@ class CarritoViewModel(application: Application) : AndroidViewModel(application)
             enviando = true
             try {
                 val pedidoId = pedidoRepository.confirmarPedido(
-                    Sesion.usuarioId, direccion, items.associate { it.productoId to it.nombre }
+                    Sesion.usuarioId, direccion, items.associate { it.productoId to it.nombre }, claveCompra
                 )
                 mostrarConfirmacion = false
                 items = emptyList()

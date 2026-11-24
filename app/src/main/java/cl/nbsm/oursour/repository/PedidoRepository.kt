@@ -31,12 +31,12 @@ class PedidoRepository(
     // UC-06: el backend valida stock y productos activos, cobra el despacho, simula el pago
     // y vacía el carro. Si algo no cumple responde con error y Retrofit lanza la excepción.
     // Devuelve el número del pedido creado.
-    suspend fun confirmarPedido(usuarioId: Int, direccion: Direccion, nombres: Map<Int, String>): Int {
+    suspend fun confirmarPedido(usuarioId: Int, direccion: Direccion, nombres: Map<Int, String>, clave: String): Int {
         // El pedido se despacha a una dirección guardada; si es nueva, primero se registra
         val idDireccion = if (direccion.id != 0) direccion.id else usuarioApi.crearDireccion(
             DireccionRequest(direccion.calle.trim(), direccion.numero.trim(), direccion.comuna.trim(), direccion.region.trim())
         ).id
-        val pedido = pedidoApi.confirmar(CheckoutRequest(idDireccion))
+        val pedido = pedidoApi.confirmar(clave, CheckoutRequest(idDireccion))
         guardarCopia(usuarioId, pedido, nombres)
         carritoDao.vaciar(usuarioId)
         return pedido.id
