@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import cl.nbsm.oursour.model.Pedido
 
 // UC-06, paso 4: confirmación de que el pedido simulado se generó
 @Composable
@@ -40,7 +39,8 @@ fun PedidoConfirmadoScreen(
         )
         Text("¡Pedido #$pedidoId generado!", style = MaterialTheme.typography.headlineMedium)
         Text(
-            text = "Estado: ${Pedido.ESTADO_EN_PREPARACION}. Puedes seguirlo en \"Mis pedidos\".",
+            // El pago se procesa por eventos en el backend (Saga): en segundos el pedido pasa a "En preparación"
+            text = "Estamos confirmando tu pago. Sigue el estado del pedido en \"Mis pedidos\".",
             textAlign = TextAlign.Center
         )
         Button(onClick = onVerPedidos, modifier = Modifier.fillMaxWidth()) { Text("Ver mis pedidos") }
