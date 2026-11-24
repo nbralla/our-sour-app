@@ -282,28 +282,45 @@ Hazlos sin mirar esta guía. Cada uno toca pocas líneas.
 
 ---
 
-## 11. Guion del video de la Prueba 2 (referencia)
+## 11. Guion del video de la Prueba 3 (máximo 7 minutos)
 
-> Este guion es del video anterior (app sin backend). El video de la Prueba 3 debe mostrar la app conectada; su guion está pendiente.
+El profesor **no** verá el video en clases: lo revisa después de la defensa. Por eso el video tiene que explicarse solo. Graben con **voz** (o, si prefieren sin audio, usen el texto de "Qué decir" como subtítulos). Duración objetivo: **6:30**, para tener margen bajo los 7:00.
 
-Archivo: `OurSour-video-prueba2.mp4`. Mientras se reproduce, ustedes explican en vivo (etapa 1 de la evaluación). La columna **Qué explicar** dice qué archivo o concepto nombrar en cada escena. Quién habla es una sugerencia, según el reparto de la sección 12.
+### Antes de grabar (checklist)
 
-| Tiempo | Qué se ve | Qué explicar | Habla |
-|---|---|---|---|
-| 0:00–0:05 | Portada con el logo | Presentarse: app Android del MVP Our Sour (Kotlin, Jetpack Compose, MVVM). | Nicolas |
-| 0:05–0:36 | **Login**: se abre la app desde el ícono, clave incorrecta ("Correo o contraseña incorrectos"), cambio a modo noche ☾ y vuelta a día, y entra Nicolas | `MainActivity` (única Activity) carga `OurSourTheme` y `AppNavigation`. `LoginScreen` lee el estado de `LoginViewModel` (`mutableStateOf`). El modo noche: `TemaViewModel` + `PreferenciasRepository` (SharedPreferences). | Nicolas |
-| 0:36–1:14 | **UC-01 y UC-02**: busca "pis", marca Pisco, Mix Limón, Hielo y Clara; "Ver recetas (4)"; lista ordenada por %; switch "Solo las que puedo preparar ya" | Paquetes `view` → `viewmodel` → `repository` → `dao`. Los ingredientes marcados se guardan en Room (`IngredienteDeclarado`). El cálculo de coincidencia está en `RecetaRepository.buscarCompatibles()`. `FilterChip` + `FlowRow`, `LazyColumn`. | Sergio |
-| 1:14–1:39 | **UC-03 y UC-04**: detalle con ✓, pasos y producto Our Sour; "Agregar al carro" y selector − 2 + ; número en el ícono del carro | Ruta con parámetro `detalle_receta/{id}` (`navArgument`). `BotonCarro` (componente reutilizable). El número del ícono viene de un `Flow` de Room (`CarritoDao.observarUnidades`) con `collectAsState`. | Sergio |
-| 1:39–2:19 | **QR**: permiso de cámara, vista de la cámara, código "HOLA-123" rechazado y `OURSOUR-P-7` que abre el Shaker | Permiso `CAMERA` en el `AndroidManifest` y `rememberLauncherForActivityResult`. CameraX (`Preview` + `ImageAnalysis`) y ML Kit en `QrAnalyzer`. `QrViewModel.interpretar()` convierte el texto en una ruta. | Nicolas |
-| 2:19–2:39 | **UC-05**: cambia cantidades; con 3 Shaker el despacho pasa a "Gratis" y vuelve a $3.990 al bajar | El total se recalcula solo (propiedades `subtotal`, `despacho`, `total` del `CarritoViewModel`). `CalculoDespacho`: misma regla que el backend. | Sergio |
-| 2:39–3:01 | **UC-06**: confirmar sin dirección ("Ingresa una dirección…"), con dirección → "¡Pedido #1 generado!" → "Mis pedidos" | `AlertDialog` para confirmar. `PedidoRepository.confirmarPedido()` valida stock y productos activos, guarda `Pedido` + `DetallePedido`, descuenta stock y vacía el carro. Estado "En preparación". | Sergio |
-| 3:01–3:41 | **Room**: se cierra la app, se vuelve a abrir y entrar; los ingredientes y el pedido siguen ahí | Base local `AppDatabase` (singleton), entidades `@Entity`, DAO con `@Query`. Los datos quedan en el archivo `oursour.db` del teléfono. | Nicolas |
-| 3:41–4:28 | **UC-07 (admin)**: cierra sesión desde "Mi cuenta", entra `admin@admin.cl`, stock rebajado (48 y 23), "Nuevo producto" vacío ("El nombre es obligatorio") y creación del Pomelo | Barra inferior distinta según el rol. `AdminCatalogoViewModel.guardar()` valida el formulario. Insert o update según el id. | Nicolas |
-| 4:28–4:40 | **UC-07 y UC-08**: Pomelo "Dado de baja" con el switch y métricas | Baja lógica (`activo = false`). `MetricaRepository` cuenta búsquedas y vistas; datos agregados y anónimos. | Nicolas |
-| 4:40–5:54 | **Protección de datos**: registro con clave sin números (error), sin aceptar la política (error), lectura de la política, registro de Camila; "Mi cuenta" → eliminar cuenta → el login ya no funciona | Ley 19.628 y Ley 21.719: consentimiento (`Checkbox`), contraseñas cifradas (`ClaveSegura`), derecho a eliminar (`CuentaRepository` con `withTransaction`). | Sergio |
-| 5:54–5:58 | Cierre con el logo y las tecnologías | Cerrar: Kotlin, Compose, Material 3, MVVM, Navigation, Room, CameraX, ML Kit. | Ambos |
+1. **Liberar memoria**: detener lo que no se usa (`docker stop liga-app liga-mysql`) y cerrar programas pesados. El PC ya se apagó una vez por falta de memoria.
+2. **Backend limpio y arriba**: en `our-sour`, `docker compose down -v` (borra los datos de prueba) y `docker compose up -d --build`. Esperar `docker compose ps` con todo `healthy` (17 contenedores).
+3. **App limpia**: en el emulador, mantener el ícono → *Información de la app* → *Almacenamiento* → *Borrar datos*.
+4. **Pestañas abiertas en el navegador**: Swagger (`http://localhost:8080/swagger-ui.html`), consola de RabbitMQ (`http://localhost:15672`, pestaña *Queues*) y el repositorio en GitHub (vista de ramas o de commits).
+5. **Una ventana de terminal** lista con `docker compose ps`.
+6. Tener a mano: un QR impreso o en el celular (`docs/qr/OURSOUR-P-7.png`), los datos del producto nuevo (*Our Sour Mix Pomelo*, $6.990, stock 25) y del usuario nuevo (*Camila*, `camila@duocuc.cl`, `camila123`).
+7. Ensayar una vez completo con cronómetro antes de grabar en serio.
 
-Consejo: ensayen la explicación con el video corriendo. Cada escena dura entre 10 y 70 segundos, así que digan dos o tres ideas por escena, no más.
+### Escenas
+
+| Tiempo | Qué se ve | Qué decir | Dónde está en el código | Habla |
+|---|---|---|---|---|
+| 0:00–0:20 | Portada con el logo, el nombre del ramo y los integrantes | "Somos Nicolas Bralla y Sergio Melillán. Presentamos Our Sour: la app recomienda cócteles según los ingredientes que el usuario tiene en casa y le permite comprar los productos Our Sour que le faltan. Esta es la entrega final: app Android conectada a un backend de microservicios." | — | Nicolas |
+| 0:20–1:00 | Diagrama de arquitectura del README del backend y luego la terminal con `docker compose ps`, todo `healthy` | "El backend son ocho microservicios Spring Boot detrás de un api-gateway que valida el token JWT. Cada servicio tiene su propia base PostgreSQL. Los servicios se comunican por HTTP y por eventos en RabbitMQ. Todo se levanta con un solo comando de Docker Compose." | README del backend (Arquitectura), `docker-compose.yml` | Nicolas |
+| 1:00–1:30 | Swagger: login con `nicolas@duocuc.cl`, copiar el token, *Authorize*, ejecutar `GET /products` | "La API está documentada con Swagger. Primero se obtiene el token en login, se autoriza y ya se pueden probar los endpoints. Esta es la misma API que consume la app." | `OpenApiAutoConfiguration` (common), gateway `application.yml` | Nicolas |
+| 1:30–2:00 | App: login con clave incorrecta → "Credenciales inválidas"; login correcto; botón luna para modo noche y vuelta a día | "La app valida el login contra auth-service. Si la clave es incorrecta, muestra el mensaje que devuelve el backend. Al entrar recibe un token JWT, que se envía solo en cada llamada gracias a un interceptor de Retrofit." | `UsuarioRepository.login()`, `RetrofitClient` (interceptor), `mensajeDeError()` | Sergio |
+| 2:00–2:40 | **UC-01 y UC-02**: buscar "pis", marcar Pisco, Mix Limón, Hielo y Clara de huevo → "Ver recetas" → lista ordenada por porcentaje | "Los ingredientes vienen del backend. Lo que el usuario marca se guarda en Room para la próxima vez. El backend calcula qué recetas puede preparar y las ordena por porcentaje de coincidencia." | `RecetaRepository.buscarCompatibles()` → `POST /recipes/match`; `IngredienteDao` | Sergio |
+| 2:40–3:10 | **UC-03 y UC-04**: detalle del Pisco Sour (✓ en los 4 ingredientes, pasos), "Agregar al carro", selector − 2 +, número en el ícono del carro | "En el detalle, el backend marca qué ingredientes tengo. Al agregar el producto, cart-service valida el stock. El número del carro sale de una copia en Room que se actualiza sola con un Flow." | `CarritoRepository.agregar()`, `CarritoDao.observarUnidades()` | Sergio |
+| 3:10–3:30 | **QR**: pestaña QR, cámara apuntando al QR del Shaker (o escribir `OURSOUR-P-7`) → se abre el producto | "Con CameraX y ML Kit la app lee el código QR de una botella y abre ese producto, que se pide al backend." | `QrAnalyzer`, `QrViewModel.interpretar()` | Nicolas |
+| 3:30–4:20 | **UC-05 y UC-06**: carro con despacho $3.990 → "Confirmar pedido" → dirección precargada → "Confirmar" → "Estamos confirmando tu pago" → cambiar al navegador: consola de RabbitMQ (colas `payment-service.payment-requests` y `order-service.payment-results`) → volver a "Mis pedidos": **En preparación** | "Al confirmar, order-service crea el pedido y responde de inmediato. El pago se procesa por eventos: order-service publica una solicitud en RabbitMQ, payment-service la cobra y publica el resultado. Es una Saga: si el pago se rechaza, el pedido se cancela y el stock se devuelve. La app envía una clave de idempotencia, así que confirmar dos veces no crea dos pedidos." | `PedidoRepository.confirmarPedido()`, `PedidoApi` (`Idempotency-Key`); backend: `SagaCheckoutService`, `SagaOrchestrator` | Nicolas |
+| 4:20–5:05 | **UC-07**: cerrar sesión, entrar como admin, catálogo con stock rebajado, "Nuevo producto" vacío → error, crear el Pomelo, darlo de baja con el switch | "El administrador ve otra barra. Al crear un producto, la app valida el formulario y el backend vuelve a validar. Dar de baja es un borrado lógico: el producto deja de venderse pero los pedidos antiguos lo conservan." | `AdminCatalogoViewModel.guardar()`, `ProductoRepository` → `POST/PUT /products` | Sergio |
+| 5:05–5:25 | **UC-08**: Métricas: búsquedas, pedidos, ventas, ranking de ingredientes y recetas | "Las métricas son anónimas. Cada búsqueda que hizo la app viajó como evento por RabbitMQ hasta analytics-service, que no guarda quién buscó." | `MetricaRepository`; backend: `TelemetryPublisher`, `AnalyticsEventListener` | Sergio |
+| 5:25–5:50 | **Sin conexión**: en la terminal `docker stop oursour-api-gateway` → en la app, la Tienda sigue mostrando productos; Recetas muestra "Reintentar" → `docker start oursour-api-gateway` → Reintentar funciona | "La app combina backend y base local. Si se cae la conexión, muestra la copia guardada en Room y avisa con un botón para reintentar." | `ProductoRepository.obtenerActivos()` (catch `IOException`) | Nicolas |
+| 5:50–6:25 | **Protección de datos**: registrar a Camila (sin aceptar la política → error; aceptando → entra), "Mi cuenta" → "Eliminar mi cuenta" → vuelve al login y ya no puede entrar | "Cumplimos la Ley 19.628 y la Ley 21.719: pedimos consentimiento, la contraseña se guarda cifrada en el servidor y el usuario puede eliminar su cuenta. El backend borra sus datos y quita la dirección de sus pedidos." | `RegistroViewModel.validar()`, `CuentaRepository` → `DELETE /users/me` | Sergio |
+| 6:25–6:45 | GitHub: ramas `feature/*`, `release/1.0.0` y el tag `v1.0.0` | "Trabajamos con Git Flow: cada funcionalidad en su rama, integrada a develop y publicada como versión 1.0.0." | Pestaña *Branches* / *Tags* del repositorio | Nicolas |
+| 6:45–7:00 | Cierre con el logo y las tecnologías | "Kotlin, Jetpack Compose, MVVM, Retrofit y Room en la app; Spring Boot, PostgreSQL, RabbitMQ y Docker en el backend. Gracias." | — | Ambos |
+
+### Consejos de grabación
+
+- Graben por escenas y únanlas después; así una equivocación no obliga a repetir todo.
+- La primera compra después de levantar el backend puede demorar unos segundos más (servicios "en frío"). Hagan una compra de prueba antes de grabar.
+- En la escena del pago, dejen la consola de RabbitMQ abierta en *Queues* antes de confirmar: los mensajes pasan en menos de un segundo, así que lo que se ve es el gráfico de mensajes por segundo.
+- Muestren la app en tamaño grande: el profesor revisa el video después, sin ustedes al lado para explicar.
 
 ---
 
@@ -315,5 +332,7 @@ Consejo: ensayen la explicación con el video corriendo. Cada escena dura entre 
 | Room: entidades, DAO, `AppDatabase`, repositorios | Pantallas del consumidor y componentes Material 3 |
 | Lector QR (CameraX + ML Kit + permisos) | Carro y pedido simulado (UC-05, UC-06) |
 | Pantallas del admin (UC-07, UC-08) | Ingredientes y recetas (UC-01 a UC-04) |
+| Backend: arquitectura, gateway y JWT, Docker Compose, Swagger | Backend: Saga del checkout con RabbitMQ, idempotencia, telemetría por eventos |
+| Conexión con Retrofit (`remote/`, interceptor, DTOs) | Room como copia local y modo sin conexión |
 
 Cada uno debe poder explicar **también** la parte del otro. En la etapa 4 el profesor elige.
