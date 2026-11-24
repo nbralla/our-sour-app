@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.nbsm.oursour.database.AppDatabase
 import cl.nbsm.oursour.model.Usuario
+import cl.nbsm.oursour.remote.mensajeDeError
 import cl.nbsm.oursour.repository.CuentaRepository
 import cl.nbsm.oursour.repository.Sesion
 import kotlinx.coroutines.launch
@@ -19,18 +20,29 @@ class CuentaViewModel(application: Application) : AndroidViewModel(application) 
 
     val usuario: Usuario? get() = Sesion.usuario
     var confirmarEliminacion by mutableStateOf(false)
+    var eliminando by mutableStateOf(false)
+    var error by mutableStateOf<String?>(null)
 
     fun pedirConfirmacion(mostrar: Boolean) {
         confirmarEliminacion = mostrar
+        error = null
     }
 
     fun eliminarCuenta(onEliminada: () -> Unit) {
         val id = Sesion.usuarioId
         viewModelScope.launch {
-            repository.eliminarCuenta(id)
-            Sesion.cerrar()
-            confirmarEliminacion = false
-            onEliminada()
+            eliminando = true
+            try {
+                repository.eliminarCuenta(id)
+                Sesion.cerrar()
+                confirmarEliminacion = false
+                onEliminada()
+            } catch (e: Exception) {
+                // Si el backend no pudo borrar, no se borra nada en el teléfono
+                error = mensajeDeError(e)
+            } finally {
+                eliminando = false
+            }
         }
     }
 }

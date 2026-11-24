@@ -52,6 +52,13 @@ fun RecetasScreen(
             CircularProgressIndicator()
         }
 
+        recetasViewModel.error != null -> MensajeVacio(
+            titulo = "No pudimos buscar recetas",
+            texto = recetasViewModel.error ?: "",
+            boton = "Reintentar",
+            onClick = { recetasViewModel.buscar() }
+        )
+
         // Sin ingredientes declarados no se puede buscar («include» de UC-01)
         recetasViewModel.cantidadDeclarados == 0 -> MensajeVacio(
             titulo = "Aún no declaras ingredientes",

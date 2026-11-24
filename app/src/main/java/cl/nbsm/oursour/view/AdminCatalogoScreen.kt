@@ -39,6 +39,11 @@ fun AdminCatalogoScreen(
         adminViewModel.cargar()
     }
 
+    adminViewModel.errorLista?.let {
+        MensajeVacio("No pudimos cargar el catálogo", it, "Reintentar") { adminViewModel.cargar() }
+        return
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),

@@ -1,5 +1,8 @@
 package cl.nbsm.oursour.view
 
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -36,6 +39,16 @@ fun IngredientesScreen(
     onBuscarRecetas: () -> Unit,
     ingredientesViewModel: IngredientesViewModel = viewModel()
 ) {
+    // Sin conexión con el backend: se explica y se ofrece reintentar
+    ingredientesViewModel.error?.let {
+        MensajeVacio("No pudimos cargar los ingredientes", it, "Reintentar") { ingredientesViewModel.cargar() }
+        return
+    }
+    // Mientras llega el catálogo de ingredientes del backend
+    if (ingredientesViewModel.ingredientes.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
     Column(modifier = Modifier.fillMaxSize()) {
         // Lista con scroll: buscador + una sección por categoría
         LazyColumn(
