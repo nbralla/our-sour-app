@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.nbsm.oursour.database.AppDatabase
 import cl.nbsm.oursour.model.Producto
+import cl.nbsm.oursour.remote.mensajeDeError
 import cl.nbsm.oursour.repository.ProductoRepository
 import kotlinx.coroutines.launch
 
@@ -17,6 +18,7 @@ class AdminCatalogoViewModel(application: Application) : AndroidViewModel(applic
     private val repository = ProductoRepository(AppDatabase.getDatabase(application).productoDao())
 
     var productos by mutableStateOf(listOf<Producto>())
+    var errorLista by mutableStateOf<String?>(null)
 
     // Formulario (sirve para crear y para editar)
     var editandoId by mutableStateOf(0) // 0 = producto nuevo
@@ -26,10 +28,16 @@ class AdminCatalogoViewModel(application: Application) : AndroidViewModel(applic
     var stock by mutableStateOf("")
     var activo by mutableStateOf(true)
     var error by mutableStateOf<String?>(null)
+    var guardando by mutableStateOf(false)
 
     fun cargar() {
         viewModelScope.launch {
-            productos = repository.obtenerTodos()
+            errorLista = null
+            try {
+                productos = repository.obtenerTodos()
+            } catch (e: Exception) {
+                errorLista = mensajeDeError(e)
+            }
         }
     }
 
@@ -51,14 +59,18 @@ class AdminCatalogoViewModel(application: Application) : AndroidViewModel(applic
             return
         }
         viewModelScope.launch {
-            val p = repository.obtenerPorId(id) ?: return@launch
-            editandoId = p.id
-            nombre = p.nombre
-            descripcion = p.descripcion
-            precio = p.precio.toString()
-            stock = p.stock.toString()
-            activo = p.activo
-            error = null
+            try {
+                val p = repository.obtenerPorId(id) ?: return@launch
+                editandoId = p.id
+                nombre = p.nombre
+                descripcion = p.descripcion
+                precio = p.precio.toString()
+                stock = p.stock.toString()
+                activo = p.activo
+                error = null
+            } catch (e: Exception) {
+                error = mensajeDeError(e)
+            }
         }
     }
 
@@ -68,7 +80,8 @@ class AdminCatalogoViewModel(application: Application) : AndroidViewModel(applic
     fun cambiarStock(valor: String) { stock = valor.filter { it.isDigit() }; error = null }
     fun cambiarActivo(valor: Boolean) { activo = valor }
 
-    // Flujo alternativo de UC-07: si los datos son inconsistentes no se guarda
+    // Flujo alternativo de UC-07: si los datos son inconsistentes no se guarda.
+    // Se valida aquí para avisar al tiro; el backend vuelve a validar y su mensaje se muestra igual.
     fun guardar(onGuardado: () -> Unit) {
         val precioNumero = precio.toIntOrNull()
         val stockNumero = stock.toIntOrNull()
@@ -82,22 +95,33 @@ class AdminCatalogoViewModel(application: Application) : AndroidViewModel(applic
         if (error != null) return
 
         viewModelScope.launch {
-            repository.guardar(
-                Producto(
-                    id = editandoId, nombre = nombre.trim(), descripcion = descripcion.trim(),
-                    precio = precioNumero!!, stock = stockNumero!!, activo = activo
+            guardando = true
+            try {
+                repository.guardar(
+                    Producto(
+                        id = editandoId, nombre = nombre.trim(), descripcion = descripcion.trim(),
+                        precio = precioNumero!!, stock = stockNumero!!, activo = activo
+                    )
                 )
-            )
-            cargar()
-            onGuardado()
+                cargar()
+                onGuardado()
+            } catch (e: Exception) {
+                error = mensajeDeError(e)
+            } finally {
+                guardando = false
+            }
         }
     }
 
     // Baja lógica o reactivación desde la lista
     fun alternarActivo(producto: Producto) {
         viewModelScope.launch {
-            repository.cambiarActivo(producto, !producto.activo)
-            cargar()
+            try {
+                repository.cambiarActivo(producto, !producto.activo)
+                cargar()
+            } catch (e: Exception) {
+                errorLista = mensajeDeError(e)
+            }
         }
     }
 }

@@ -2,19 +2,32 @@ package cl.nbsm.oursour.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import cl.nbsm.oursour.model.DetallePedido
 import cl.nbsm.oursour.model.Pedido
 
+// Copia local de los pedidos que entrega order-service
 @Dao
 interface PedidoDao {
 
-    // Devuelve el id generado para usarlo en los detalles
-    @Insert
-    suspend fun insertarPedido(pedido: Pedido): Long
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun guardarPedido(pedido: Pedido)
 
     @Insert
     suspend fun insertarDetalles(detalles: List<DetallePedido>)
+
+    @Query("DELETE FROM detalle_pedido WHERE pedidoId = :pedidoId")
+    suspend fun borrarDetalles(pedidoId: Int)
+
+    // Guarda (o actualiza) un pedido con sus productos en una sola transacción
+    @Transaction
+    suspend fun guardarConDetalles(pedido: Pedido, detalles: List<DetallePedido>) {
+        guardarPedido(pedido)
+        borrarDetalles(pedido.id)
+        insertarDetalles(detalles)
+    }
 
     @Query("SELECT * FROM pedido WHERE usuarioId = :usuarioId ORDER BY fecha DESC")
     suspend fun obtenerPorUsuario(usuarioId: Int): List<Pedido>
@@ -28,10 +41,4 @@ interface PedidoDao {
 
     @Query("DELETE FROM pedido WHERE usuarioId = :usuarioId")
     suspend fun borrarDeUsuario(usuarioId: Int)
-
-    @Query("SELECT COUNT(*) FROM pedido")
-    suspend fun contarPedidos(): Int
-
-    @Query("SELECT COALESCE(SUM(total), 0) FROM pedido")
-    suspend fun sumarVentas(): Int
 }

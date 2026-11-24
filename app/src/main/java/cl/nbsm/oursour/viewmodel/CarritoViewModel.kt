@@ -7,7 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.nbsm.oursour.database.AppDatabase
+import cl.nbsm.oursour.model.Direccion
 import cl.nbsm.oursour.model.ItemCarroDetalle
+import cl.nbsm.oursour.remote.mensajeDeError
 import cl.nbsm.oursour.repository.CalculoDespacho
 import cl.nbsm.oursour.repository.CarritoRepository
 import cl.nbsm.oursour.repository.PedidoRepository
@@ -21,11 +23,21 @@ class CarritoViewModel(application: Application) : AndroidViewModel(application)
     private val pedidoRepository: PedidoRepository
 
     var items by mutableStateOf(listOf<ItemCarroDetalle>())
-    var direccion by mutableStateOf("")
+    var cargando by mutableStateOf(true)
     var mostrarConfirmacion by mutableStateOf(false)
+    var enviando by mutableStateOf(false)
     var mensaje by mutableStateOf<String?>(null)
+    var error by mutableStateOf<String?>(null)
 
-    // Se recalculan solos cada vez que cambia "items" (UC-05, paso 4)
+    // Formulario de la dirección de despacho (UC-06)
+    var calle by mutableStateOf("")
+    var numero by mutableStateOf("")
+    var comuna by mutableStateOf("")
+    var region by mutableStateOf("Metropolitana")
+    private var direccionGuardada: Direccion? = null
+
+    // Se recalculan solos cada vez que cambia "items" (UC-05, paso 4).
+    // El despacho usa la misma regla que el backend, que es quien lo cobra al confirmar.
     val subtotal: Int get() = items.sumOf { it.subtotal }
     val despacho: Int get() = CalculoDespacho.costo(subtotal)
     val total: Int get() = subtotal + despacho
@@ -33,13 +45,20 @@ class CarritoViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         val db = AppDatabase.getDatabase(application)
-        carritoRepository = CarritoRepository(db.carritoDao(), db.productoDao())
-        pedidoRepository = PedidoRepository(db.pedidoDao(), db.carritoDao(), db.productoDao())
+        carritoRepository = CarritoRepository(db.carritoDao())
+        pedidoRepository = PedidoRepository(db.pedidoDao(), db.carritoDao())
     }
 
     fun cargar() {
         viewModelScope.launch {
-            items = carritoRepository.obtenerItems(Sesion.usuarioId)
+            error = null
+            try {
+                items = carritoRepository.obtenerItems(Sesion.usuarioId)
+            } catch (e: Exception) {
+                error = mensajeDeError(e)
+            } finally {
+                cargando = false
+            }
         }
     }
 
@@ -49,24 +68,34 @@ class CarritoViewModel(application: Application) : AndroidViewModel(application)
 
     private fun cambiarCantidad(item: ItemCarroDetalle, nuevaCantidad: Int) {
         viewModelScope.launch {
-            mensaje = carritoRepository.cambiarCantidad(Sesion.usuarioId, item, nuevaCantidad)
-            items = carritoRepository.obtenerItems(Sesion.usuarioId)
+            mensaje = carritoRepository.cambiarCantidad(Sesion.usuarioId, item.productoId, nuevaCantidad)
+            cargar()
         }
     }
 
     fun eliminar(item: ItemCarroDetalle) {
         viewModelScope.launch {
-            carritoRepository.eliminar(item.itemId)
-            items = carritoRepository.obtenerItems(Sesion.usuarioId)
+            mensaje = carritoRepository.eliminar(Sesion.usuarioId, item.productoId)
+            cargar()
         }
     }
 
-    fun cambiarDireccion(valor: String) {
-        direccion = valor
-    }
+    fun cambiarCalle(valor: String) { calle = valor }
+    fun cambiarNumero(valor: String) { numero = valor }
+    fun cambiarComuna(valor: String) { comuna = valor }
+    fun cambiarRegion(valor: String) { region = valor }
 
+    // Abre el diálogo y precarga la última dirección que el usuario usó
     fun abrirConfirmacion() {
         mostrarConfirmacion = true
+        viewModelScope.launch {
+            val guardada = runCatching { pedidoRepository.ultimaDireccion() }.getOrNull() ?: return@launch
+            direccionGuardada = guardada
+            calle = guardada.calle
+            numero = guardada.numero
+            comuna = guardada.comuna
+            region = guardada.region
+        }
     }
 
     fun cerrarConfirmacion() {
@@ -75,20 +104,28 @@ class CarritoViewModel(application: Application) : AndroidViewModel(application)
 
     // UC-06: confirma el pedido. Si sale bien, llama a onExito con el número de pedido.
     fun confirmarPedido(onExito: (Int) -> Unit) {
-        if (direccion.isBlank()) {
-            mensaje = "Ingresa una dirección de despacho"
+        if (calle.isBlank() || numero.isBlank() || comuna.isBlank() || region.isBlank()) {
+            mensaje = "Ingresa una dirección de despacho completa"
             return
         }
+        // Si no cambió la dirección guardada se reutiliza; si cambió, se registra una nueva (id 0)
+        val escrita = Direccion(0, calle.trim(), numero.trim(), comuna.trim(), region.trim())
+        val direccion = direccionGuardada?.takeIf { it.copy(id = 0) == escrita } ?: escrita
         viewModelScope.launch {
+            enviando = true
             try {
-                val pedidoId = pedidoRepository.confirmarPedido(Sesion.usuarioId, direccion)
+                val pedidoId = pedidoRepository.confirmarPedido(
+                    Sesion.usuarioId, direccion, items.associate { it.productoId to it.nombre }
+                )
                 mostrarConfirmacion = false
-                direccion = ""
                 items = emptyList()
                 onExito(pedidoId)
-            } catch (e: IllegalArgumentException) {
-                // Flujo alternativo: se informa el error y el carro se conserva
-                mensaje = e.message
+            } catch (e: Exception) {
+                // Flujo alternativo: el backend rechaza (sin stock, producto dado de baja, pago
+                // rechazado...); se informa el motivo y el carro se conserva
+                mensaje = mensajeDeError(e)
+            } finally {
+                enviando = false
             }
         }
     }

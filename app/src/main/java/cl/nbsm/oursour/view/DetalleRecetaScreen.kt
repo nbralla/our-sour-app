@@ -55,6 +55,10 @@ fun DetalleRecetaScreen(
         }
     }
 
+    detalleViewModel.error?.let {
+        MensajeVacio("No pudimos cargar la receta", it, "Reintentar") { detalleViewModel.cargar(recetaId) }
+        return
+    }
     val detalle = detalleViewModel.detalle
     if (detalle == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -85,7 +89,7 @@ fun DetalleRecetaScreen(
         // Ingredientes: ✓ si el usuario lo tiene, ✗ si le falta
         Text("Ingredientes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         receta.ingredientes.forEach { linea ->
-            val tengo = linea.ingredienteId in detalleViewModel.declarados
+            val tengo = linea.disponible // lo calcula el backend con los ingredientes declarados
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = if (tengo) Icons.Filled.CheckCircle else Icons.Filled.Close,
@@ -93,7 +97,7 @@ fun DetalleRecetaScreen(
                     tint = if (tengo) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary
                 )
                 Text(
-                    text = "  ${detalleViewModel.ingrediente(linea.ingredienteId)?.nombre ?: "?"}",
+                    text = "  ${linea.nombre}",
                     modifier = Modifier.weight(1f)
                 )
                 Text(linea.cantidad, style = MaterialTheme.typography.bodySmall)

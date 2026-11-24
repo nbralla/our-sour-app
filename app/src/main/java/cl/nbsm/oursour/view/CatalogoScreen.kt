@@ -29,6 +29,11 @@ fun CatalogoScreen(
         productoViewModel.cargarCatalogo()
     }
 
+    productoViewModel.error?.let {
+        MensajeVacio("No pudimos cargar la tienda", it, "Reintentar") { productoViewModel.cargarCatalogo() }
+        return
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)

@@ -9,7 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.nbsm.oursour.database.AppDatabase
 import cl.nbsm.oursour.model.Usuario
-import cl.nbsm.oursour.repository.Sesion
+import cl.nbsm.oursour.remote.mensajeDeError
 import cl.nbsm.oursour.repository.UsuarioRepository
 import kotlinx.coroutines.launch
 
@@ -24,6 +24,7 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
     var aceptaPrivacidad by mutableStateOf(false)
     var mostrarPolitica by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
+    var cargando by mutableStateOf(false)
 
     fun cambiarNombre(valor: String) { nombre = valor; error = null }
     fun cambiarCorreo(valor: String) { correo = valor; error = null }
@@ -32,7 +33,8 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
     fun cambiarAceptaPrivacidad(valor: Boolean) { aceptaPrivacidad = valor; error = null }
     fun verPolitica(ver: Boolean) { mostrarPolitica = ver }
 
-    // Devuelve el primer error del formulario, o null si todo está bien
+    // Devuelve el primer error del formulario, o null si todo está bien.
+    // Se valida aquí para avisar al tiro, y el backend vuelve a validar lo mismo.
     private fun validar(): String? = when {
         nombre.isBlank() -> "El nombre es obligatorio"
         !Patterns.EMAIL_ADDRESS.matcher(correo.trim()).matches() -> "Correo inválido"
@@ -52,13 +54,15 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
             return
         }
         viewModelScope.launch {
-            if (repository.existeCorreo(correo)) {
-                error = "Ya existe una cuenta con ese correo"
-                return@launch
+            cargando = true
+            try {
+                onExito(repository.registrar(nombre, correo, contrasena))
+            } catch (e: Exception) {
+                // Por ejemplo 409: "Ya existe una cuenta con ese correo"
+                error = mensajeDeError(e)
+            } finally {
+                cargando = false
             }
-            val usuario = repository.registrar(nombre, correo, contrasena)
-            Sesion.usuario = usuario
-            onExito(usuario)
         }
     }
 }

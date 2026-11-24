@@ -8,17 +8,16 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.nbsm.oursour.database.AppDatabase
 import cl.nbsm.oursour.model.Usuario
-import cl.nbsm.oursour.repository.ProductoRepository
-import cl.nbsm.oursour.repository.Sesion
+import cl.nbsm.oursour.remote.mensajeDeError
+import cl.nbsm.oursour.repository.CarritoRepository
 import cl.nbsm.oursour.repository.UsuarioRepository
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 // AndroidViewModel (en vez de ViewModel) porque necesita el "application" para abrir la base de datos.
 class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     private val usuarioRepository: UsuarioRepository
-    private val productoRepository: ProductoRepository
+    private val carritoRepository: CarritoRepository
 
     // Estado de la pantalla: cuando cambia, Compose vuelve a dibujar la vista
     var correo by mutableStateOf("")
@@ -29,14 +28,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     init {
         val db = AppDatabase.getDatabase(application)
         usuarioRepository = UsuarioRepository(db.usuarioDao())
-        productoRepository = ProductoRepository(db.productoDao())
-    }
-
-    // Primera vez que se abre la app: carga cuentas de prueba y catálogo en Room.
-    // Se guarda el Job para que el login espere a que termine (si no, el primer login podría fallar).
-    private val inicializacion: Job = viewModelScope.launch {
-        usuarioRepository.asegurarUsuariosIniciales()
-        productoRepository.asegurarCatalogo()
+        carritoRepository = CarritoRepository(db.carritoDao())
     }
 
     fun cambiarCorreo(nuevoCorreo: String) {
@@ -49,7 +41,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         error = null
     }
 
-    // Valida el formulario y, si el login es correcto, llama a onExito con el usuario
+    // Valida el formulario y, si el backend acepta el login, llama a onExito con el usuario
     fun iniciarSesion(onExito: (Usuario) -> Unit) {
         if (correo.isBlank() || contrasena.isBlank()) {
             error = "Ingresa tu correo y contraseña"
@@ -57,15 +49,17 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             cargando = true
-            inicializacion.join() // espera a que existan las cuentas de prueba
-            val usuario = usuarioRepository.login(correo, contrasena)
-            cargando = false
-            if (usuario == null) {
-                error = "Correo o contraseña incorrectos"
-            } else {
-                Sesion.usuario = usuario
+            try {
+                val usuario = usuarioRepository.login(correo, contrasena)
+                // Trae el carro guardado en el backend para que el contador del ícono parta al día
+                if (usuario.rol == Usuario.ROL_CONSUMIDOR) runCatching { carritoRepository.sincronizar(usuario.id) }
                 contrasena = ""
                 onExito(usuario)
+            } catch (e: Exception) {
+                // 401 -> "Credenciales inválidas"; sin backend -> "No se pudo conectar..."
+                error = mensajeDeError(e)
+            } finally {
+                cargando = false
             }
         }
     }

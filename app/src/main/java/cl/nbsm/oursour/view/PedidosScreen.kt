@@ -30,6 +30,10 @@ fun PedidosScreen(pedidosViewModel: PedidosViewModel = viewModel()) {
         pedidosViewModel.cargar()
     }
 
+    pedidosViewModel.error?.let {
+        MensajeVacio("No pudimos cargar tus pedidos", it, "Reintentar") { pedidosViewModel.cargar() }
+        return
+    }
     if (pedidosViewModel.pedidos.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Todavía no tienes pedidos")

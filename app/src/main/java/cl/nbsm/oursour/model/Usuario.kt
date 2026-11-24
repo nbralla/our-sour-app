@@ -1,16 +1,16 @@
 package cl.nbsm.oursour.model
 
 import androidx.room.Entity
-import androidx.room.Index
 import androidx.room.PrimaryKey
 
-// Tabla "usuario". El correo es único: no se pueden registrar dos cuentas con el mismo correo.
-@Entity(tableName = "usuario", indices = [Index(value = ["correo"], unique = true)])
+// Tabla "usuario": perfil de quien inició sesión, guardado en el teléfono.
+// El id es el mismo del backend. La contraseña NO se guarda en la app: la valida auth-service
+// (cifrada con BCrypt) y la app solo recibe un token JWT.
+@Entity(tableName = "usuario")
 data class Usuario(
-    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    @PrimaryKey val id: Int,
     val nombre: String,
     val correo: String,
-    val contrasena: String,   // guardada CIFRADA (sal + SHA-256, ver ClaveSegura), nunca en texto plano
     val rol: String = ROL_CONSUMIDOR
 ) {
     companion object {

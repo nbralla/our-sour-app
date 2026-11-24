@@ -1,31 +1,37 @@
 package cl.nbsm.oursour.repository
 
 import cl.nbsm.oursour.dao.UsuarioDao
-import cl.nbsm.oursour.database.DatosIniciales
 import cl.nbsm.oursour.model.Usuario
+import cl.nbsm.oursour.remote.AuthApi
+import cl.nbsm.oursour.remote.RetrofitClient
+import cl.nbsm.oursour.remote.dto.LoginRequest
+import cl.nbsm.oursour.remote.dto.RegistroRequest
 
-class UsuarioRepository(private val usuarioDao: UsuarioDao) {
+class UsuarioRepository(
+    private val usuarioDao: UsuarioDao,
+    private val api: AuthApi = RetrofitClient.authApi
+) {
 
-    // Crea las cuentas de prueba la primera vez que se abre la app
-    suspend fun asegurarUsuariosIniciales() {
-        if (usuarioDao.contar() == 0) {
-            DatosIniciales.usuarios.forEach { usuarioDao.insertar(it.copy(contrasena = ClaveSegura.cifrar(it.contrasena))) }
-        }
+    // Login contra auth-service. Si la clave no coincide, el backend responde 401 y Retrofit
+    // lanza HttpException (el ViewModel la convierte en mensaje). Si sale bien, guarda el token
+    // en la Sesion y el perfil en Room.
+    suspend fun login(correo: String, contrasena: String): Usuario {
+        val respuesta = api.login(LoginRequest(correo.trim().lowercase(), contrasena))
+        val usuario = Usuario(
+            id = respuesta.usuario.id,
+            nombre = respuesta.usuario.nombre,
+            correo = respuesta.usuario.correo,
+            rol = respuesta.usuario.rol
+        )
+        usuarioDao.guardar(usuario)
+        Sesion.iniciar(usuario, respuesta.token)
+        return usuario
     }
 
-    // Devuelve el usuario si el correo y la contraseña coinciden; si no, null.
-    // Es un login local simulado: en la Unidad 3 se valida contra el backend (JWT).
-    suspend fun login(correo: String, contrasena: String): Usuario? {
-        val usuario = usuarioDao.buscarPorCorreo(correo.trim().lowercase())
-        return if (usuario != null && ClaveSegura.verificar(contrasena, usuario.contrasena)) usuario else null
-    }
-
-    suspend fun existeCorreo(correo: String): Boolean =
-        usuarioDao.buscarPorCorreo(correo.trim().lowercase()) != null
-
+    // Crea la cuenta en auth-service (ahí se cifra la contraseña con BCrypt) y luego inicia sesión.
+    // Si el correo ya existe, el backend responde 409 con el mensaje para el usuario.
     suspend fun registrar(nombre: String, correo: String, contrasena: String): Usuario {
-        val nuevo = Usuario(nombre = nombre.trim(), correo = correo.trim().lowercase(), contrasena = ClaveSegura.cifrar(contrasena))
-        val id = usuarioDao.insertar(nuevo)
-        return nuevo.copy(id = id.toInt())
+        api.registrar(RegistroRequest(nombre.trim(), correo.trim().lowercase(), contrasena, contrasena))
+        return login(correo, contrasena)
     }
 }

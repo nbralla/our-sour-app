@@ -30,6 +30,11 @@ fun MetricasScreen(metricasViewModel: MetricasViewModel = viewModel()) {
         metricasViewModel.cargar()
     }
 
+    metricasViewModel.error?.let {
+        MensajeVacio("No pudimos cargar las métricas", it, "Reintentar") { metricasViewModel.cargar() }
+        return
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)

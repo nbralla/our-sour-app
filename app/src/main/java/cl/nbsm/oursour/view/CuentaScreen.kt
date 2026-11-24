@@ -43,7 +43,7 @@ fun CuentaScreen(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Tus datos", fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Solo guardamos tu nombre, tu correo y tu contraseña cifrada, en este teléfono. " +
+                    "Solo pedimos tu nombre, tu correo y una contraseña, que el servidor guarda cifrada. " +
                         "Las métricas de búsqueda son anónimas: no registran quién buscó.",
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -73,10 +73,17 @@ fun CuentaScreen(
         AlertDialog(
             onDismissRequest = { cuentaViewModel.pedirConfirmacion(false) },
             title = { Text("¿Eliminar tu cuenta?") },
-            text = { Text("Se borrarán tu cuenta, tu carro, tus pedidos y tus ingredientes guardados. No se puede deshacer.") },
+            text = {
+                Column {
+                    Text("Se borrarán tu cuenta, tus direcciones, tu carro y tus ingredientes guardados. " +
+                        "Tus pedidos quedan sin tu dirección ni tus datos. No se puede deshacer.")
+                    cuentaViewModel.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
+                }
+            },
             confirmButton = {
                 Button(
                     onClick = { cuentaViewModel.eliminarCuenta(onCerrarSesion) },
+                    enabled = !cuentaViewModel.eliminando,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) { Text("Eliminar") }
             },

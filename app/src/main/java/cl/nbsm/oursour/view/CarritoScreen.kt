@@ -2,6 +2,7 @@ package cl.nbsm.oursour.view
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +55,15 @@ fun CarritoScreen(
             Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
             carritoViewModel.limpiarMensaje()
         }
+    }
+
+    if (carritoViewModel.cargando) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+    carritoViewModel.error?.let {
+        MensajeVacio("No pudimos cargar tu carro", it, "Reintentar") { carritoViewModel.cargar() }
+        return
     }
 
     // Flujo alternativo de UC-05: carro vacío
@@ -140,23 +151,35 @@ fun CarritoScreen(
                         style = MaterialTheme.typography.bodySmall
                     )
                     Text("Pago simulado: no se cobra nada.", style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(
-                        value = carritoViewModel.direccion,
-                        onValueChange = { carritoViewModel.cambiarDireccion(it) },
-                        label = { Text("Dirección de despacho") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                    )
+                    // Dirección de despacho: se precarga la última usada (user-service)
+                    CampoDireccion("Calle", carritoViewModel.calle) { carritoViewModel.cambiarCalle(it) }
+                    CampoDireccion("Número", carritoViewModel.numero) { carritoViewModel.cambiarNumero(it) }
+                    CampoDireccion("Comuna", carritoViewModel.comuna) { carritoViewModel.cambiarComuna(it) }
+                    CampoDireccion("Región", carritoViewModel.region) { carritoViewModel.cambiarRegion(it) }
                 }
             },
             confirmButton = {
-                Button(onClick = { carritoViewModel.confirmarPedido(onPedidoConfirmado) }) { Text("Confirmar") }
+                Button(
+                    onClick = { carritoViewModel.confirmarPedido(onPedidoConfirmado) },
+                    enabled = !carritoViewModel.enviando // evita confirmar dos veces mientras responde el backend
+                ) { Text(if (carritoViewModel.enviando) "Enviando..." else "Confirmar") }
             },
             dismissButton = {
                 TextButton(onClick = { carritoViewModel.cerrarConfirmacion() }) { Text("Cancelar") }
             }
         )
     }
+}
+
+@Composable
+private fun CampoDireccion(etiqueta: String, valor: String, onCambio: (String) -> Unit) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = onCambio,
+        label = { Text(etiqueta) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+    )
 }
 
 @Composable
