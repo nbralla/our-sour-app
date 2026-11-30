@@ -49,6 +49,10 @@ fun ProductoScreen(
         }
     }
 
+    productoViewModel.error?.let {
+        MensajeVacio("No pudimos cargar el producto", it, "Reintentar") { productoViewModel.cargarProducto(productoId) }
+        return
+    }
     val producto = productoViewModel.producto
     if (producto == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -81,7 +85,7 @@ fun ProductoScreen(
             Text("Producto sin stock o no disponible", color = MaterialTheme.colorScheme.error)
         }
 
-        val recetas = productoViewModel.recetasCon(producto.id)
+        val recetas = productoViewModel.recetas
         if (recetas.isNotEmpty()) {
             Text("Recetas con este producto", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             recetas.forEach { receta ->

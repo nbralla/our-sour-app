@@ -7,9 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.nbsm.oursour.database.AppDatabase
-import cl.nbsm.oursour.model.Ingrediente
 import cl.nbsm.oursour.model.Producto
 import cl.nbsm.oursour.model.RecetaCompatible
+import cl.nbsm.oursour.remote.mensajeDeError
 import cl.nbsm.oursour.repository.CarritoRepository
 import cl.nbsm.oursour.repository.ProductoRepository
 import cl.nbsm.oursour.repository.RecetaRepository
@@ -25,29 +25,31 @@ class DetalleRecetaViewModel(application: Application) : AndroidViewModel(applic
 
     var detalle by mutableStateOf<RecetaCompatible?>(null)
     var producto by mutableStateOf<Producto?>(null)
-    var declarados by mutableStateOf(setOf<Int>())
     var mensaje by mutableStateOf<String?>(null)
+    var error by mutableStateOf<String?>(null)
     var cantidadEnCarro by mutableStateOf(0) // unidades del producto asociado que ya están en el carro
 
     init {
         val db = AppDatabase.getDatabase(application)
-        recetaRepository = RecetaRepository(db.ingredienteDao(), db.metricaDao())
+        recetaRepository = RecetaRepository(db.ingredienteDao())
         productoRepository = ProductoRepository(db.productoDao())
-        carritoRepository = CarritoRepository(db.carritoDao(), db.productoDao())
+        carritoRepository = CarritoRepository(db.carritoDao())
     }
 
     fun cargar(recetaId: Int) {
-        val receta = recetaRepository.obtenerReceta(recetaId) ?: return
         viewModelScope.launch {
-            declarados = recetaRepository.obtenerDeclarados(Sesion.usuarioId)
-            detalle = recetaRepository.evaluar(receta, declarados)
-            producto = productoRepository.obtenerPorId(receta.productoId)
-            cantidadEnCarro = carritoRepository.cantidadDe(Sesion.usuarioId, receta.productoId)
-            recetaRepository.registrarConsulta(recetaId) // para las métricas (UC-08)
+            error = null
+            try {
+                val declarados = recetaRepository.obtenerDeclarados(Sesion.usuarioId)
+                val resultado = recetaRepository.obtenerDetalle(recetaId, declarados)
+                producto = productoRepository.obtenerPorId(resultado.receta.productoId)
+                cantidadEnCarro = carritoRepository.cantidadDe(Sesion.usuarioId, resultado.receta.productoId)
+                detalle = resultado
+            } catch (e: Exception) {
+                error = mensajeDeError(e)
+            }
         }
     }
-
-    fun ingrediente(id: Int): Ingrediente? = recetaRepository.obtenerIngrediente(id)
 
     // UC-04: agrega una unidad del producto Our Sour asociado a la receta
     fun agregarAlCarro() {
@@ -62,7 +64,7 @@ class DetalleRecetaViewModel(application: Application) : AndroidViewModel(applic
     fun quitarDelCarro() {
         val actual = producto ?: return
         viewModelScope.launch {
-            carritoRepository.quitarUno(Sesion.usuarioId, actual.id)
+            mensaje = carritoRepository.quitarUno(Sesion.usuarioId, actual.id)
             cantidadEnCarro = carritoRepository.cantidadDe(Sesion.usuarioId, actual.id)
         }
     }

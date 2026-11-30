@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.nbsm.oursour.database.AppDatabase
 import cl.nbsm.oursour.model.RecetaCompatible
+import cl.nbsm.oursour.remote.mensajeDeError
 import cl.nbsm.oursour.repository.RecetaRepository
 import cl.nbsm.oursour.repository.Sesion
 import kotlinx.coroutines.launch
@@ -15,26 +16,28 @@ import kotlinx.coroutines.launch
 // UC-02: Buscar recetas compatibles (incluye UC-01: usa los ingredientes declarados)
 class RecetasViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository: RecetaRepository
+    private val repository = RecetaRepository(AppDatabase.getDatabase(application).ingredienteDao())
 
     var resultados by mutableStateOf(listOf<RecetaCompatible>())
     var cantidadDeclarados by mutableStateOf(0)
     var cargando by mutableStateOf(true)
     var soloCompletas by mutableStateOf(false)
-
-    init {
-        val db = AppDatabase.getDatabase(application)
-        repository = RecetaRepository(db.ingredienteDao(), db.metricaDao())
-    }
+    var error by mutableStateOf<String?>(null)
 
     fun buscar() {
         viewModelScope.launch {
             cargando = true
-            val declarados = repository.obtenerDeclarados(Sesion.usuarioId)
-            cantidadDeclarados = declarados.size
-            // Precondición de UC-02: al menos un ingrediente declarado
-            resultados = if (declarados.isEmpty()) emptyList() else repository.buscarCompatibles(declarados)
-            cargando = false
+            error = null
+            try {
+                val declarados = repository.obtenerDeclarados(Sesion.usuarioId)
+                cantidadDeclarados = declarados.size
+                // Precondición de UC-02: al menos un ingrediente declarado
+                resultados = if (declarados.isEmpty()) emptyList() else repository.buscarCompatibles(declarados)
+            } catch (e: Exception) {
+                error = mensajeDeError(e)
+            } finally {
+                cargando = false
+            }
         }
     }
 

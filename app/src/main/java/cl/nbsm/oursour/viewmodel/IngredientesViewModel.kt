@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.nbsm.oursour.database.AppDatabase
 import cl.nbsm.oursour.model.Ingrediente
+import cl.nbsm.oursour.remote.mensajeDeError
 import cl.nbsm.oursour.repository.RecetaRepository
 import cl.nbsm.oursour.repository.Sesion
 import kotlinx.coroutines.launch
@@ -15,22 +16,31 @@ import kotlinx.coroutines.launch
 // UC-01: Declarar ingredientes disponibles
 class IngredientesViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository: RecetaRepository
+    private val repository = RecetaRepository(AppDatabase.getDatabase(application).ingredienteDao())
 
-    var categorias by mutableStateOf(listOf<String>())
     var ingredientes by mutableStateOf(listOf<Ingrediente>())
     var seleccionados by mutableStateOf(setOf<Int>())
     var busqueda by mutableStateOf("")
+    var error by mutableStateOf<String?>(null)
+
+    // Categorías en el orden en que vienen los ingredientes
+    val categorias: List<String> get() = ingredientes.map { it.categoria }.distinct()
 
     init {
-        val db = AppDatabase.getDatabase(application)
-        repository = RecetaRepository(db.ingredienteDao(), db.metricaDao())
-        categorias = repository.obtenerCategorias()
-        ingredientes = repository.obtenerIngredientes()
+        cargar()
+    }
 
-        // Flujo alternativo de UC-01: precarga lo que el usuario ya había declarado
+    // Trae el catálogo de ingredientes del backend y precarga lo que el usuario ya había
+    // declarado en su teléfono (flujo alternativo de UC-01)
+    fun cargar() {
         viewModelScope.launch {
-            seleccionados = repository.obtenerDeclarados(Sesion.usuarioId)
+            error = null
+            try {
+                ingredientes = repository.obtenerIngredientes()
+                seleccionados = repository.obtenerDeclarados(Sesion.usuarioId)
+            } catch (e: Exception) {
+                error = mensajeDeError(e)
+            }
         }
     }
 

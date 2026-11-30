@@ -5,3 +5,13 @@ data class Metrica(
     val nombre: String,
     val cantidad: Int
 )
+
+// Todo lo que muestra la pantalla de métricas del administrador (UC-08)
+data class ResumenMetricas(
+    val totalBusquedas: Int,
+    val sinResultados: Int,
+    val totalPedidos: Int,
+    val totalVentas: Int,
+    val ingredientes: List<Metrica>,
+    val recetas: List<Metrica>
+)

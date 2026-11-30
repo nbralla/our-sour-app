@@ -9,16 +9,10 @@ import cl.nbsm.oursour.model.Usuario
 @Dao
 interface UsuarioDao {
 
-    // ABORT: si el correo ya existe (índice único) lanza una excepción
-    @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertar(usuario: Usuario): Long
-
-    @Query("SELECT * FROM usuario WHERE correo = :correo LIMIT 1")
-    suspend fun buscarPorCorreo(correo: String): Usuario?
+    // REPLACE: si el usuario ya estaba guardado (mismo id), se actualiza
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun guardar(usuario: Usuario)
 
     @Query("DELETE FROM usuario WHERE id = :id")
     suspend fun eliminar(id: Int)
-
-    @Query("SELECT COUNT(*) FROM usuario")
-    suspend fun contar(): Int
 }

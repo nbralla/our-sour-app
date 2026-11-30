@@ -7,15 +7,11 @@ import cl.nbsm.oursour.repository.CarritoRepository
 import kotlinx.coroutines.flow.Flow
 
 // Total de unidades en el carro para el contador del ícono (barra inferior).
-// Devuelve un Flow: la vista lo "escucha" con collectAsState y se redibuja sola.
+// Devuelve un Flow de Room: la vista lo "escucha" con collectAsState y se redibuja sola
+// cada vez que la copia local del carro cambia.
 class ContadorCarroViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository: CarritoRepository
-
-    init {
-        val db = AppDatabase.getDatabase(application)
-        repository = CarritoRepository(db.carritoDao(), db.productoDao())
-    }
+    private val repository = CarritoRepository(AppDatabase.getDatabase(application).carritoDao())
 
     fun unidades(usuarioId: Int): Flow<Int> = repository.observarUnidades(usuarioId)
 }

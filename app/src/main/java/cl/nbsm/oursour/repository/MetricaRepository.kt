@@ -1,52 +1,35 @@
 package cl.nbsm.oursour.repository
 
-import cl.nbsm.oursour.dao.MetricaDao
-import cl.nbsm.oursour.dao.PedidoDao
-import cl.nbsm.oursour.database.DatosIniciales
 import cl.nbsm.oursour.model.Metrica
+import cl.nbsm.oursour.model.ResumenMetricas
+import cl.nbsm.oursour.remote.MetricaApi
+import cl.nbsm.oursour.remote.RecetaApi
+import cl.nbsm.oursour.remote.RetrofitClient
 
-// UC-08: datos agregados para el administrador. No guarda ni muestra quién buscó.
+// UC-08: datos agregados para el administrador. El backend no guarda quién buscó (datos anónimos).
 class MetricaRepository(
-    private val metricaDao: MetricaDao,
-    private val pedidoDao: PedidoDao
+    private val api: MetricaApi = RetrofitClient.metricaApi,
+    private val recetaApi: RecetaApi = RetrofitClient.recetaApi
 ) {
 
-    suspend fun totalBusquedas(): Int = metricaDao.obtenerBusquedas().size
-
-    suspend fun busquedasSinResultados(): Int = metricaDao.contarSinResultados()
-
-    suspend fun totalPedidos(): Int = pedidoDao.contarPedidos()
-
-    suspend fun totalVentas(): Int = pedidoDao.sumarVentas()
-
-    // Cuenta cuántas veces aparece cada ingrediente en las búsquedas y devuelve los más buscados
-    suspend fun ingredientesMasBuscados(top: Int = 5): List<Metrica> {
-        val conteo = mutableMapOf<Int, Int>()
-        metricaDao.obtenerBusquedas().forEach { busqueda ->
-            busqueda.ingredientes.split(",")
-                .mapNotNull { it.toIntOrNull() }
-                .forEach { id -> conteo[id] = (conteo[id] ?: 0) + 1 }
-        }
-        return conteo.entries
-            .sortedByDescending { it.value }
-            .take(top)
-            .map { entrada ->
-                val nombre = DatosIniciales.ingredientes.find { it.id == entrada.key }?.nombre ?: "Ingrediente ${entrada.key}"
-                Metrica(nombre, entrada.value)
+    // Junta las búsquedas (analytics-service) y las ventas (order-service). Las métricas traen
+    // solo ids, así que se piden los nombres de ingredientes y recetas para mostrarlos.
+    suspend fun obtenerResumen(top: Int = 5): ResumenMetricas {
+        val busquedas = api.resumenBusquedas()
+        val ventas = api.resumenVentas()
+        val ingredientes = recetaApi.ingredientes().associate { it.id to it.nombre }
+        val recetas = recetaApi.recetas().content.associate { it.id to it.titulo }
+        return ResumenMetricas(
+            totalBusquedas = busquedas.totalBusquedas,
+            sinResultados = busquedas.busquedasSinResultados,
+            totalPedidos = ventas.totalPedidos,
+            totalVentas = ventas.totalVentas,
+            ingredientes = busquedas.ingredientesMasBuscados.take(top).map {
+                Metrica(ingredientes[it.idIngrediente] ?: "Ingrediente ${it.idIngrediente}", it.busquedas)
+            },
+            recetas = busquedas.recetasMasConsultadas.take(top).map {
+                Metrica(recetas[it.idReceta] ?: "Receta ${it.idReceta}", it.consultas)
             }
-    }
-
-    // Cuenta las consultas por receta y devuelve las más vistas
-    suspend fun recetasMasConsultadas(top: Int = 5): List<Metrica> {
-        return metricaDao.obtenerRecetasConsultadas()
-            .groupingBy { it }
-            .eachCount()
-            .entries
-            .sortedByDescending { it.value }
-            .take(top)
-            .map { entrada ->
-                val titulo = DatosIniciales.recetas.find { it.id == entrada.key }?.titulo ?: "Receta ${entrada.key}"
-                Metrica(titulo, entrada.value)
-            }
+        )
     }
 }
