@@ -27,8 +27,27 @@ android {
         val local = Properties().apply {
             rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
         }
-        val apiUrl = local.getProperty("api.url") ?: "http://10.0.2.2:8080/api/v1/"
+        // Al compilar también se puede pasar -Papi.url=... (tiene prioridad sobre local.properties)
+        val apiUrl = (project.findProperty("api.url") as String?)
+            ?: local.getProperty("api.url")
+            ?: "http://10.0.2.2:8080/api/v1/"
         buildConfigField("String", "API_URL", "\"$apiUrl\"")
+    }
+
+    // Firma del APK release. La llave (.jks) y sus claves están en keystore.properties, que NO se sube
+    // a GitHub (.gitignore). Sin ese archivo el release se compila sin firmar.
+    val firma = Properties().apply {
+        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    signingConfigs {
+        if (firma.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = file(firma.getProperty("storeFile"))
+                storePassword = firma.getProperty("storePassword")
+                keyAlias = firma.getProperty("keyAlias")
+                keyPassword = firma.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -36,6 +55,7 @@ android {
             optimization {
                 enable = false
             }
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {

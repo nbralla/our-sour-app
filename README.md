@@ -46,6 +46,12 @@ Códigos QR de prueba en [`docs/qr/`](docs/qr): `OURSOUR-P-<id>` abre un product
 
 Pruebas unitarias: `./gradlew test`.
 
+### APK release firmado (v1.0.0)
+
+1. Crear `keystore.properties` en la raíz (no se sube a GitHub) con `storeFile`, `storePassword`, `keyAlias` y `keyPassword` de la llave `.jks`.
+2. `./gradlew assembleRelease -Papi.url=http://10.0.2.2:8080/api/v1/`
+3. El APK firmado queda en `app/build/outputs/apk/release/app-release.apk` (firma APK Signature Scheme v2).
+
 ## Casos de uso cubiertos
 
 UC-01 Declarar ingredientes · UC-02 Buscar recetas compatibles · UC-03 Ver detalle · UC-04 Agregar al carro · UC-05 Gestionar carrito · UC-06 Simular pedido · UC-07 Gestionar catálogo · UC-08 Métricas de búsqueda.
